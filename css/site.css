@@ -375,3 +375,6 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .journey .jbtn{grid-column:2;grid-row:1/4;margin-top:0}
 .journey .jchap,.journey .jtop,.journey .jtrip{grid-column:1}
 .journey .jsl{grid-column:1/-1}
+/* margini interni del box dello slider */
+.journey{padding:16px 18px 10px 20px!important}
+@media (max-width:860px){.journey{padding:14px 14px 8px 16px!important}}
