@@ -381,3 +381,19 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 /* numero del fatto: solo cifra, senza pallino */
 .jtop b .jn{background:none!important;color:var(--c,var(--ink))!important;padding:0!important;min-width:0!important;height:auto!important;border-radius:0!important;font:700 26px/1 var(--font-d,Georgia,serif)!important;display:inline!important;margin-right:2px}
 @media (max-width:860px){.jtop b .jn{font-size:22px!important}}
+/* via la riga "Capitolo n di 9"; numero e titolo sulla stessa linea di base, a filo del testo */
+.journey .jchap{display:none!important}
+.journey .jtop b{align-items:baseline!important;gap:10px!important}
+.journey .jtop b .jn{line-height:1!important;margin:0!important;position:relative;top:0}
+.journey{padding-top:18px!important}
+.journey .jtop b .jn,.journey .jtop,.journey .jtrip{text-align:left}
+/* compatto e allineato */
+.journey{padding:12px 16px 6px 16px!important}
+.journey .jtop{margin-bottom:0!important}
+.journey .jtop b{font-size:19px!important;line-height:1.1!important;gap:8px!important}
+.journey .jtop b .jn{font-size:22px!important}
+.journey .jtop span{font-size:12px!important}
+.journey .jtrip{margin:0 0 2px!important;font-size:12px!important}
+.journey .jsl{margin-top:2px!important}
+.journey .jbtn{width:36px;height:36px}
+@media (max-width:860px){.journey{padding:12px 12px 6px 14px!important}.journey .jtop b{font-size:17px!important}.journey .jtop b .jn{font-size:20px!important}}
