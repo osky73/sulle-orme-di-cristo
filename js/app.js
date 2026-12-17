@@ -730,6 +730,27 @@ function initLayout() {
   const mxLabel = () => { const on = app.classList.contains('mapfull'); mx.textContent = on ? '▲' : '▼'; mx.title = on ? 'Riduci la mappa' : 'Mappa a schermo intero'; mx.setAttribute('aria-label', mx.title); mx.setAttribute('aria-pressed', String(on)); };
   mx.onclick = () => { app.classList.toggle('mapfull'); mxLabel(); window.scrollTo(0, 0); setTimeout(() => { const m = $('.masthead'), l = $('#lit'); if (app.classList.contains('mapfull') && m && l) app.style.setProperty('--mh', (m.offsetHeight + l.offsetHeight + 14) + 'px'); fixMap(); place(); }, 80); };
   mxLabel();
+  // mobile: schermo intero del sito (dove il browser lo consente) con bottone sulla mappa per uscirne
+  const fb = $('#fsBtn'), de = document.documentElement;
+  const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const fsCan = !!(de.requestFullscreen || de.webkitRequestFullscreen);
+  const IC_IN = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const IC_OUT = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+  const fsLabel = () => { const on = fsOn() || app.classList.contains('fsfake'); fb.innerHTML = on ? IC_OUT : IC_IN; fb.title = on ? 'Esci dallo schermo intero' : 'Schermo intero'; fb.setAttribute('aria-label', fb.title); fb.classList.toggle('on', on); };
+  const fsRefit = () => setTimeout(() => { fixMap(); place(); }, 120);
+  fb.onclick = async () => {
+    const on = fsOn() || app.classList.contains('fsfake');
+    try {
+      if (on) { if (fsOn()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); app.classList.remove('fsfake'); app.classList.remove('mapfull'); }
+      else {
+        app.classList.add('mapfull'); mxLabel(); window.scrollTo(0, 0);
+        if (fsCan) await (de.requestFullscreen || de.webkitRequestFullscreen).call(de); else app.classList.add('fsfake');   // iPhone: niente API, resta la mappa a tutto schermo
+      }
+    } catch (_) { app.classList.add('fsfake'); }
+    mxLabel(); fsLabel(); fsRefit();
+  };
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsOn()) { app.classList.remove('fsfake'); app.classList.remove('mapfull'); mxLabel(); } fsLabel(); fsRefit(); }));
+  fsLabel();
   app.style.removeProperty('grid-template-rows');
   // riquadro dello slider: sta sopra a tutta la pagina (position: fixed), di base agganciato al bordo basso della mappa;
   // si trascina dalle parti libere e può stare anche fuori dalla mappa, ma mai fuori dallo schermo
@@ -780,7 +801,7 @@ function syncJourney() {
   const ep = EPISODES[i], w = (typeof WHEN !== 'undefined' && WHEN[i]) || null;
   jBox.style.setProperty('--c', css('--ph-' + ep.ph));
   jRange.value = Math.round(STARTS[i] + state.f * Math.max(0, SPANS[i] - 1));
-  jTitle.textContent = (i + 1) + '. ' + ep.title;
+  jTitle.innerHTML = '<i class="jn">' + (i + 1) + '</i>' + esc(ep.title);
   jTime.textContent = w ? w.d + ' · ' + w.e : '';
   jPhases.querySelectorAll('span').forEach(el => el.classList.toggle('on', +el.dataset.i === i));
   setupDots(i); updateDots();
