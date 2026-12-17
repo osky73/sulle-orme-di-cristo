@@ -359,3 +359,4 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 @media (max-width:860px){
 .fsbtn{display:grid;place-items:center;position:absolute;right:8px;top:8px;z-index:6;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer;touch-action:manipulation}
 }
+@media (max-width:860px){.mapexpand{display:none!important}}
