@@ -107,8 +107,9 @@ function buildMap() {
 function refreshVis() {
   if (!map) return; const z = map.getZoom();
   for (const id in stations) { const o = stations[id];
-    o.el.style.display = (!o.hid && (o.on || z >= MK_Z[o.p])) ? '' : 'none';
-    o.lab.style.display = (o.on || z >= LB_Z[o.p]) ? '' : 'none'; }
+    const noApo = o.s.k === 'apo' && !state.apo;
+    o.el.style.display = (!o.hid && !noApo && (o.on || z >= MK_Z[o.p])) ? '' : 'none';
+    o.lab.style.display = (!noApo && (o.on || z >= LB_Z[o.p])) ? '' : 'none'; }
   areas.forEach(o => { o.el.style.display = (z >= o.a.z0 && z <= o.a.z1) ? '' : 'none'; });
   clearTimeout(refreshVis.t); refreshVis.t = setTimeout(declutter, 80);
 }
@@ -144,7 +145,7 @@ function applySelection() {
     o.el.style.setProperty('--c', ep ? css('--ph-' + ep.ph) : ''); }
   revKey = ''; applyHidden();
   if (map) for (const id in routes) { const o = routes[id], on = !!(ep && ep.rt.includes(id));
-    const hide = (state.phase !== 'all' && o.r.ph !== state.phase && !on) || (ep && !on && firstEpOfRoute[id] > state.ep);
+    const hide = (o.r.kind === 'apo' && !state.apo) || (state.phase !== 'all' && o.r.ph !== state.phase && !on) || (ep && !on && firstEpOfRoute[id] > state.ep);
     o.line.setOptions(Object.assign(routeOpts(o, on ? 'on' : ep ? 'dim' : 'idle'), { visible: !hide })); }
   refreshVis();
   const apoMissing = ep && ep.apoOnly && !state.apo;
@@ -366,13 +367,14 @@ async function fillGallery(i) {
 }
 function setApo(v) {
   state.apo = v; $('#apoToggle').checked = v; applySelection(); renderPop(); markList();
+  if (state.ep != null) updateDots();
   if (state.ep != null) fly(EPISODES[state.ep]);
 }
 
 /* ---------- pannello ---------- */
 function chips(arr, cls) { return arr.length ? '<div class="refs">' + arr.map(t => '<span class="chip ' + cls + '">' + esc(t) + '</span>').join('') + '</div>' : ''; }
 function stationNames(ep) {
-  const rows = ep.st.filter(id => !id.startsWith('edge')).map(id => { const n = NAMES[id], s = STATIONS[id]; if (!n || !s) return '';
+  const rows = ep.st.filter(id => !id.startsWith('edge') && (state.apo || !STATIONS[id] || STATIONS[id].k !== 'apo')).map(id => { const n = NAMES[id], s = STATIONS[id]; if (!n || !s) return '';
     const same = !n[0] || n[0].toLowerCase() === n[1].toLowerCase();
     return '<tr><td>' + esc(n[0] || '—') + '</td><td>' + esc(same && n[0] ? n[1] : n[1]) + '</td></tr>'; }).join('');
   return rows ? '<h3>Nomi dei luoghi</h3><table class="names"><thead><tr><th>Al tempo di Gesù</th><th>Oggi</th></tr></thead><tbody>' + rows + '</tbody></table>' : '';
@@ -382,9 +384,9 @@ function renderPop() {
   hideTip();
   const ep = EPISODES[state.ep], n = state.ep + 1, w = (typeof WHEN !== 'undefined' && WHEN[state.ep]) || null;
   popCard.className = 'card pop-card ph-' + ep.ph;
-  const hasApo = ep.a || (ep.apo && ep.apo.length);
+  const hasApo = state.apo && (ep.a || (ep.apo && ep.apo.length));
   const last = ep.st[ep.st.length - 1];
-  const others = EPISODES.map((e, j) => [e, j]).filter(([e, j]) => j !== state.ep && e.st.includes(last));
+  const others = EPISODES.map((e, j) => [e, j]).filter(([e, j]) => j !== state.ep && e.st.includes(last) && (state.apo || !e.apoOnly));
   let h = '<div class="gal" id="gal"><p class="gmsg">Cerco il quadro…</p></div><div class="pbody">' +
     '<div class="kicker"><span class="no">' + n + '</span>' + esc(PHASES[ep.ph]) + '</div>' +
     '<h2>' + esc(ep.title) + '</h2><p class="where">' + esc(ep.place) + '</p>' +
@@ -464,7 +466,8 @@ function trip(i) {
       } else add(stLL(l.to), l.m, 1.25);
     });
     if (!pts.length) add(stLL(ep.st[0]), 'walk', 1);
-    return { who: a.who, c: a.c || null, pts, cum, hrs, km: tot, hours: h, modes: [...modes], hyp };
+    const apo = a.legs.length > 0 && a.legs.every(l => l.r && ROUTES[l.r] && ROUTES[l.r].kind === 'apo');
+    return { who: a.who, c: a.c || null, pts, cum, hrs, km: tot, hours: h, modes: [...modes], hyp, apo };
   });
   const T = Math.max.apply(null, actors.map(a => a.hours));
   return tripCache[i] = { actors, T };
@@ -590,8 +593,9 @@ function updateDots() {
   if (applyHidden()) refreshVis();
   const T = trip(state.ep).T, t = state.f * T;
   dots.forEach(d => {
+    const off = d.a.apo && !state.apo; d.el.style.display = off ? 'none' : '';
     const p = posAt(d.a, t); d.ov.setLL(p.ll[0], p.ll[1]);
-    d.trail.setPath(p.path.length > 1 ? p.path.map(q => ({ lat: q[0], lng: q[1] })) : []);
+    d.trail.setPath(!off && p.path.length > 1 ? p.path.map(q => ({ lat: q[0], lng: q[1] })) : []);
   });
   const a = trip(state.ep).actors[0], p = posAt(a, t);
   let txt;
