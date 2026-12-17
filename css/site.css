@@ -434,3 +434,8 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .journey .jsub:has(.jtrip:empty) #jTime::after{content:none}
 .journey .jsub .jtrip{flex:1 1 auto;min-width:0;margin:0!important}
 .journey .jsub .jtrip:empty{display:none}
+/* mobile: la data resta sopra il testo del percorso, come prima */
+@media (max-width:860px){
+.journey .jsub{flex-direction:column;align-items:flex-start;gap:0}
+.journey .jsub #jTime::after{content:none!important}
+}
