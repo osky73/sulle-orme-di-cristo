@@ -409,3 +409,15 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .journey .jarr{width:18px!important;height:26px!important;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;color:var(--ink)}
 .journey .jarr:disabled,.journey .jarr[disabled]{opacity:.3}
 .journey .jsl{gap:6px!important}
+/* suggerimento schermo intero (mobile, pochi secondi) */
+.fshint{display:none}
+@media (max-width:860px){
+.fsbtn.pulse{animation:fspulse 1.1s ease-out 4;box-shadow:0 0 0 0 rgba(122,46,58,.55),0 2px 10px rgba(0,0,0,.3)}
+@keyframes fspulse{0%{box-shadow:0 0 0 0 rgba(122,46,58,.6),0 2px 10px rgba(0,0,0,.3)}100%{box-shadow:0 0 0 18px rgba(122,46,58,0),0 2px 10px rgba(0,0,0,.3)}}
+.fsbtn.pulse svg{animation:fsnudge 1.1s ease-in-out 4}
+@keyframes fsnudge{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.fshint{display:block;position:absolute;top:58px;right:8px;z-index:7;max-width:210px;padding:9px 12px;border-radius:10px;background:var(--ink);color:var(--panel);font:600 13px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);animation:fshin .35s ease-out both;pointer-events:none}
+.fshint::before{content:"";position:absolute;top:-6px;right:15px;border:6px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+.fshint.out{opacity:0;transition:opacity .5s}
+@keyframes fshin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+}
