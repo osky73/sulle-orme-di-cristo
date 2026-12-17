@@ -770,6 +770,16 @@ function initLayout() {
   };
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsOn()) app.classList.remove('fsfake'); fsLabel(); fsRefit(); }));
   fsLabel();
+  // suggerimento di pochi secondi: schermo intero (evidenzia il bottone in alto a destra)
+  if (mobile() && !fsOn()) setTimeout(() => {
+    if (fsOn() || app.classList.contains('fsfake')) return;
+    const tip = document.createElement('div'); tip.className = 'fshint'; tip.setAttribute('role', 'status');
+    tip.textContent = 'Per vedere meglio la mappa, usa lo schermo intero';
+    fb.parentNode.appendChild(tip); fb.classList.add('pulse');
+    const off = () => { fb.classList.remove('pulse'); tip.classList.add('out'); setTimeout(() => tip.remove(), 500); };
+    const t = setTimeout(off, 5500);
+    ['pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(t); off(); }, { once: true, capture: true }));
+  }, 1200);
   app.style.removeProperty('grid-template-rows');
   // riquadro dello slider: sta sopra a tutta la pagina (position: fixed), di base agganciato al bordo basso della mappa;
   // si trascina dalle parti libere e può stare anche fuori dalla mappa, ma mai fuori dallo schermo
@@ -779,10 +789,10 @@ function initLayout() {
   function place() {
     const vw = innerWidth, vh = innerHeight;
     if (!pos) {                                   // agganciato alla mappa
-      const sr = stageEl.getBoundingClientRect(), pad = mobile() ? 30 : 12;
+      const sr = stageEl.getBoundingClientRect(), mob = mobile(), pad = mob ? -4 : 12, mg = mob ? 14 : 12;
       jb.style.visibility = (sr.bottom < jb.offsetHeight + 40 || sr.top > vh - 80) ? 'hidden' : '';
-      jb.style.width = Math.max(240, cw ? Math.min(cw, sr.width - 24) : sr.width - 24) + 'px'; jb.style.left = (sr.left + 12) + 'px'; jb.style.top = 'auto';
-      jb.style.bottom = Math.max(4, vh - sr.bottom + pad) + 'px'; return;
+      jb.style.width = Math.max(240, cw ? Math.min(cw, sr.width - 2 * mg) : sr.width - 2 * mg) + 'px'; jb.style.left = (sr.left + mg) + 'px'; jb.style.top = 'auto';
+      jb.style.bottom = Math.max(mob ? -8 : 4, vh - sr.bottom + pad) + 'px'; return;
     }
     jb.style.width = Math.min(pos.w, vw - 8) + 'px';
     pos.l = Math.max(4, Math.min(vw - jb.offsetWidth - 4, pos.l)); pos.t = Math.max(4, Math.min(vh - jb.offsetHeight - 4, pos.t));
@@ -906,9 +916,9 @@ async function start() {
   }
   initLayout();
   const lit = initLiturgy();
-  const i0 = fromHash();
-  if (i0 != null) { select(i0, { noScroll: true }); lit && lit.show(); }
-  else if (lit && map) lit.go(true);                       // al caricamento: dov'è Gesù in questo momento dell'anno liturgico
+  // all'apertura si parte sempre dalla posizione liturgica di oggi (un vecchio #epN nell'indirizzo non conta)
+  try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+  if (lit && map) lit.go(true);                       // al caricamento: dov'è Gesù in questo momento dell'anno liturgico
   else if (map) fitBox([27.2, 30.0, 33.6, 36.4], 0.1);
 }
 start();
