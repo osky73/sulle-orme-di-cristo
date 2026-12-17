@@ -378,3 +378,6 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 /* margini interni del box dello slider */
 .journey{padding:16px 18px 10px 20px!important}
 @media (max-width:860px){.journey{padding:14px 14px 8px 16px!important}}
+/* numero del fatto: solo cifra, senza pallino */
+.jtop b .jn{background:none!important;color:var(--c,var(--ink))!important;padding:0!important;min-width:0!important;height:auto!important;border-radius:0!important;font:700 26px/1 var(--font-d,Georgia,serif)!important;display:inline!important;margin-right:2px}
+@media (max-width:860px){.jtop b .jn{font-size:22px!important}}
