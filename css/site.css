@@ -370,3 +370,8 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .journey .jtrip{grid-column:2;grid-row:3}
 .journey .jsl{grid-column:1/-1;grid-row:4;margin-top:4px}
 @media (max-width:860px){.journey{column-gap:8px}}
+/* play in alto a destra, sulla riga del titolo */
+.journey{grid-template-columns:minmax(0,1fr) auto}
+.journey .jbtn{grid-column:2;grid-row:1/4;margin-top:0}
+.journey .jchap,.journey .jtop,.journey .jtrip{grid-column:1}
+.journey .jsl{grid-column:1/-1}
