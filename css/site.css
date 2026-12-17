@@ -361,3 +361,12 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 }
 @media (max-width:860px){.mapexpand{display:none!important}}
 @media (max-width:860px){label.toggle:has(#lyGoogle){display:none!important}}
+/* play in alto accanto al titolo; lo slider occupa tutta la larghezza, fino al bordo sinistro */
+.journey{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:0;align-items:start;align-content:start}
+.journey .jmid{display:contents}
+.journey .jbtn{grid-column:1;grid-row:1/4;align-self:start;margin-top:2px}
+.journey .jchap{grid-column:2;grid-row:1}
+.journey .jtop{grid-column:2;grid-row:2}
+.journey .jtrip{grid-column:2;grid-row:3}
+.journey .jsl{grid-column:1/-1;grid-row:4;margin-top:4px}
+@media (max-width:860px){.journey{column-gap:8px}}
