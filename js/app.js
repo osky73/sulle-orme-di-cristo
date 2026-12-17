@@ -598,7 +598,7 @@ function updateDots() {
   if (a.hours <= 0) txt = '';
   else {
     const h = Math.min(t, a.hours), day = Math.floor(h / DAY_H) + 1, nDays = Math.ceil(a.hours / DAY_H);
-    txt = esc(a.who) + ' · ' + a.modes.map(m => MODE_TXT[m]).join(' e ') + ' · ' + Math.round(p.k) + ' di ' + Math.round(a.km) + ' km · ' +
+    txt = esc(a.who) + ' ' + a.modes.map(m => MODE_TXT[m]).join(' e ') + ' · ' + Math.round(p.k) + ' di ' + Math.round(a.km) + ' km · ' +
       (a.hours < DAY_H ? fmtDur(h) + ' di cammino' : 'giorno ' + day + ' di ' + nDays) + (a.hyp ? ' · in parte ricostruito' : '');
   }
   jTrip.innerHTML = txt;
