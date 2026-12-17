@@ -735,7 +735,7 @@ function initLayout() {
   const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   const fsCan = !!(de.requestFullscreen || de.webkitRequestFullscreen);
   const IC_IN = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const IC_OUT = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+  const IC_OUT = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const fsLabel = () => { const on = fsOn() || app.classList.contains('fsfake'); fb.innerHTML = on ? IC_OUT : IC_IN; fb.title = on ? 'Esci dallo schermo intero' : 'Schermo intero'; fb.setAttribute('aria-label', fb.title); fb.classList.toggle('on', on); };
   const fsRefit = () => setTimeout(() => { fixMap(); place(); }, 120);
   fb.onclick = async () => {
