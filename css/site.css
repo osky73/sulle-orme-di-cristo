@@ -349,3 +349,8 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .journey{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .journey input[type=range]{touch-action:none}
 .journey .jchaps{touch-action:pan-x}
+/* numero e nome del fatto più visibili nel riquadro dello slider */
+.jtop b{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:700;line-height:1.15;white-space:normal;overflow:visible;text-overflow:clip}
+.jtop b .jn{flex:none;font:700 15px/1 system-ui,sans-serif;font-style:normal;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--c,var(--ink));color:#fff;display:inline-grid;place-items:center}
+.jtop span{font-size:13px}
+@media (max-width:860px){.jtop b{font-size:18px}.jtop b .jn{font-size:14px;min-width:24px;height:24px}}
