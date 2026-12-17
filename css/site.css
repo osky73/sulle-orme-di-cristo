@@ -346,3 +346,6 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 @media (max-width:860px){.app.mapfull .masthead h1{font-size:30px}}
 
 .jarr{letter-spacing:0;text-indent:0;padding:0;line-height:0;width:26px;height:26px}.jarr svg{display:block;width:11px;height:9px}
+.journey{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.journey input[type=range]{touch-action:none}
+.journey .jchaps{touch-action:pan-x}
