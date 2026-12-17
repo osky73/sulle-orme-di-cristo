@@ -421,3 +421,7 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .fshint.out{opacity:0;transition:opacity .5s}
 @keyframes fshin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 }
+/* ingresso del riquadro dello slider da sinistra */
+.journey.jenter{animation:jenter 1.1s cubic-bezier(.22,.9,.3,1) .35s both}
+@keyframes jenter{from{transform:translateX(-120vw)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.journey.jenter{animation:none}}
