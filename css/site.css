@@ -425,3 +425,12 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .journey.jenter{animation:jenter 1.1s cubic-bezier(.22,.9,.3,1) .35s both}
 @keyframes jenter{from{transform:translateX(-120vw)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.journey.jenter{animation:none}}
+/* desktop: la scheda sta sopra a tutto, anche al riquadro dello slider (è figlia di body, come il riquadro) */
+@media (min-width:861px){.pop{position:fixed;z-index:30}}
+/* data davanti al testo del percorso, sulla riga sotto il titolo */
+.journey .jsub{grid-column:1;grid-row:3;display:flex;align-items:baseline;gap:6px;min-width:0;margin:0 0 2px}
+.journey .jsub #jTime{flex:none;white-space:nowrap;color:var(--muted);font-size:12px;text-align:left}
+.journey .jsub #jTime:not(:empty)::after{content:" ·";margin-left:2px}
+.journey .jsub:has(.jtrip:empty) #jTime::after{content:none}
+.journey .jsub .jtrip{flex:1 1 auto;min-width:0;margin:0!important}
+.journey .jsub .jtrip:empty{display:none}
