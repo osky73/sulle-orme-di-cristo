@@ -780,6 +780,7 @@ function initLayout() {
   rz.addEventListener('pointerup', rzEnd); rz.addEventListener('pointercancel', rzEnd);
   rz.addEventListener('dblclick', e => { e.stopPropagation(); cw = null; if (pos) pos.w = Math.min(innerWidth - 8, stageEl.getBoundingClientRect().width - 24); place(); });
   jb.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') return;   // il tocco è gestito sotto con gli eventi touch (più affidabile su telefono)
     if (e.button || (e.target.closest && e.target.closest('button,input,a,#jPhases span'))) return;
     const r = jb.getBoundingClientRect();
     pos = { l: r.left, t: r.top, w: r.width }; off = { x: e.clientX - r.left, y: e.clientY - r.top }; moving = true;
@@ -788,6 +789,22 @@ function initLayout() {
   jb.addEventListener('pointermove', e => { if (!moving) return; pos.l = e.clientX - off.x; pos.t = e.clientY - off.y; place(); });
   const endMove = e => { if (!moving) return; moving = false; jb.classList.remove('moving'); try { jb.releasePointerCapture(e.pointerId); } catch (_) {} };
   jb.addEventListener('pointerup', endMove); jb.addEventListener('pointercancel', endMove);
+  // trascinamento col dito
+  let tId = null;
+  const tFind = e => Array.from(e.changedTouches).find(t => t.identifier === tId);
+  jb.addEventListener('touchstart', e => {
+    if (tId != null || e.touches.length !== 1) return;
+    if (e.target.closest && e.target.closest('button,input,a,#jPhases span,.jresize')) return;
+    const t = e.changedTouches[0], r = jb.getBoundingClientRect();
+    tId = t.identifier; pos = { l: r.left, t: r.top, w: r.width }; off = { x: t.clientX - r.left, y: t.clientY - r.top }; moving = true;
+    jb.classList.add('moving'); place();
+  }, { passive: true });
+  jb.addEventListener('touchmove', e => {
+    if (!moving || tId == null) return; const t = tFind(e); if (!t) return;
+    e.preventDefault(); pos.l = t.clientX - off.x; pos.t = t.clientY - off.y; place();
+  }, { passive: false });
+  const tEnd = e => { if (tId == null || !tFind(e)) return; tId = null; moving = false; jb.classList.remove('moving'); };
+  jb.addEventListener('touchend', tEnd); jb.addEventListener('touchcancel', tEnd);
   jb.addEventListener('dblclick', e => { if (e.target.closest && e.target.closest('button,input,a,#jPhases span')) return; pos = null; place(); });   // torna agganciato alla mappa
   window.addEventListener('resize', () => { place(); label(); mxLabel(); if (map) map.setOptions({ gestureHandling: mobile() ? 'cooperative' : 'greedy', cameraControl: !mobile() }); });
   window.addEventListener('scroll', () => { if (!pos) place(); }, { passive: true });
