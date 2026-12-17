@@ -729,6 +729,7 @@ function initLayout() {
   const mx = $('#mapExpand');
   const mxLabel = () => { const on = app.classList.contains('mapfull'); mx.textContent = on ? '▲' : '▼'; mx.title = on ? 'Riduci la mappa' : 'Mappa a schermo intero'; mx.setAttribute('aria-label', mx.title); mx.setAttribute('aria-pressed', String(on)); };
   mx.onclick = () => { app.classList.toggle('mapfull'); mxLabel(); window.scrollTo(0, 0); setTimeout(() => { const m = $('.masthead'), l = $('#lit'); if (app.classList.contains('mapfull') && m && l) app.style.setProperty('--mh', (m.offsetHeight + l.offsetHeight + 14) + 'px'); fixMap(); place(); }, 80); };
+  if (mobile()) { app.classList.add('mapfull'); mx.onclick = null; setTimeout(() => { const m = $('.masthead'), l = $('#lit'); if (m && l) app.style.setProperty('--mh', (m.offsetHeight + l.offsetHeight + 14) + 'px'); fixMap(); place(); }, 120); }
   mxLabel();
   // mobile: schermo intero del sito (dove il browser lo consente) con bottone sulla mappa per uscirne
   const fb = $('#fsBtn'), de = document.documentElement;
@@ -741,7 +742,7 @@ function initLayout() {
   fb.onclick = async () => {
     const on = fsOn() || app.classList.contains('fsfake');
     try {
-      if (on) { if (fsOn()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); app.classList.remove('fsfake'); app.classList.remove('mapfull'); }
+      if (on) { if (fsOn()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); app.classList.remove('fsfake'); }
       else {
         app.classList.add('mapfull'); mxLabel(); window.scrollTo(0, 0);
         if (fsCan) await (de.requestFullscreen || de.webkitRequestFullscreen).call(de); else app.classList.add('fsfake');   // iPhone: niente API, resta la mappa a tutto schermo
@@ -749,7 +750,7 @@ function initLayout() {
     } catch (_) { app.classList.add('fsfake'); }
     mxLabel(); fsLabel(); fsRefit();
   };
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsOn()) { app.classList.remove('fsfake'); app.classList.remove('mapfull'); mxLabel(); } fsLabel(); fsRefit(); }));
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!fsOn()) app.classList.remove('fsfake'); fsLabel(); fsRefit(); }));
   fsLabel();
   app.style.removeProperty('grid-template-rows');
   // riquadro dello slider: sta sopra a tutta la pagina (position: fixed), di base agganciato al bordo basso della mappa;
