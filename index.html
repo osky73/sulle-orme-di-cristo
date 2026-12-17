@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sulle orme di Cristo – mappa degli spostamenti</title>
+<meta name="description" content="Mappa reale che segue tutti gli spostamenti di Gesù dai Vangeli, da Nazareth all'Ascensione. Si sceglie una delle 37 tappe e la mappa si sposta sul luogo, con i riferimenti ai Vangeli canonici e agli apocrifi; c'è anche una mappa di Gerusalemme per la Passione. Altri nomi: itinerario di Gesù, atlante biblico, vita di Gesù sulla mappa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<div class="app">
+  <aside class="panel" id="panel">
+    <header class="masthead">
+      <h1>Sulle orme di Cristo</h1>
+      <p class="lede">Segui gli spostamenti di Gesù Cristo su questa terra: 37 tappe, dall’Annunciazione all’Ascensione.</p>
+    </header>
+    <section class="lit" id="lit" aria-label="Posizione liturgica">
+      <div class="lit-top">
+        <span class="lit-title">Posizione liturgica</span>
+        <div class="lit-radios" role="radiogroup" aria-label="Rito">
+          <label><input type="radio" name="rite" value="romano"> romana</label>
+          <label><input type="radio" name="rite" value="ambrosiano"> ambrosiana</label>
+        </div>
+      </div>
+      <p class="lit-line"><b id="litNow"></b></p>
+    </section>
+    <div class="filters">
+      <label class="toggle"><input type="checkbox" id="apoToggle" checked> Mostra apocrifi e tradizioni</label>
+    </div>
+    <nav class="list" id="list" aria-label="Tappe del viaggio"></nav>
+    <footer class="foot">
+      <p>Le posizioni sono approssimate e molte identificazioni sono tradizionali. La numerazione dei capitoli degli apocrifi cambia da un’edizione all’altra.</p>
+    </footer>
+  </aside>
+
+  <main class="stage">
+    <button type="button" class="ptoggle" id="panelToggle" aria-label="Chiudi o apri l’elenco laterale">◀</button>
+    <div id="gmap" class="gmap show-o" role="application" aria-label="Mappa reale della Terra Santa e dell’Egitto"></div>
+    <div class="maptools">
+    <details class="legend">
+      <summary>Legenda</summary>
+      <ul>
+        <li><svg viewBox="0 0 30 12"><circle cx="15" cy="6" r="5" fill="var(--halo)" stroke="var(--can)" stroke-width="2"/></svg>Luogo dei Vangeli canonici</li>
+        <li><svg viewBox="0 0 30 12"><path d="M15-1 22 6 15 13 8 6Z" fill="var(--apo)"/></svg>Solo apocrifi o tradizione</li>
+        <li><svg viewBox="0 0 30 12"><rect x="10" y="1" width="10" height="10" fill="var(--halo)" stroke="var(--wall)" stroke-width="2"/></svg>Fonte storica (Giuseppe Flavio)</li>
+        <li><svg viewBox="0 0 30 12"><path d="M1 6H29" stroke="var(--ink)" stroke-width="2.4"/></svg>Percorso indicato dai testi</li>
+        <li><svg viewBox="0 0 30 12"><path d="M1 6H29" stroke="var(--ink)" stroke-width="2.4" stroke-dasharray="7 5"/></svg>Percorso ricostruito</li>
+        <li><svg viewBox="0 0 30 12"><path d="M1 6H29" stroke="var(--apo)" stroke-width="3" stroke-dasharray="1.5 6" stroke-linecap="round"/></svg>Percorso apocrifo o di tradizione</li>
+      </ul>
+    </details>
+    <div class="layers" role="group" aria-label="Livelli dei nomi">
+      <label class="toggle"><input type="checkbox" id="lyOld" checked> Nomi al tempo di Gesù</label>
+      <label class="toggle"><input type="checkbox" id="lyGoogle"> Etichette Google</label>
+    </div>
+    <div class="layers maptype" role="radiogroup" aria-label="Tipo di mappa">
+      <label class="toggle"><input type="radio" name="mapType" value="terrain" checked> Mappa</label>
+      <label class="toggle"><input type="radio" name="mapType" value="sat"> Satellite</label>
+    </div>
+    </div>
+    <button type="button" class="mapexpand" id="mapExpand">▼</button>
+    <div class="journey" id="journey">
+      <div class="jgrip" id="jGrip" title="Trascina per spostare · doppio clic per rimetterlo al suo posto" aria-hidden="true"></div>
+      <button class="jbtn" id="jPlay" aria-label="Avvia il percorso" title="Avvia / ferma il percorso · tieni premuto per accelerare (×2, ×3)">▶</button>
+      <div class="jmid">
+        <div class="jchap" id="jChap"></div>
+        <div class="jtop"><b id="jTitle">Muovi il cursore per fare il percorso</b><span id="jTime"></span></div>
+        <div class="jtrip" id="jTrip"></div>
+        <div class="jsl">
+          <button class="jarr" id="jPrev" aria-label="Capitolo precedente" title="Capitolo precedente"><svg viewBox="0 0 12 10" width="12" height="10" aria-hidden="true"><path d="M6 1 1 5l5 4zM11 1 6 5l5 4z" fill="currentColor"/></svg></button>
+          <div class="jslmid">
+            <input type="range" id="jRange" min="0" max="36" step="1" value="0" aria-label="Tappa del percorso">
+            <div class="jphases" id="jPhases" aria-hidden="true"></div>
+          </div>
+          <button class="jarr" id="jNext" aria-label="Capitolo successivo" title="Capitolo successivo"><svg viewBox="0 0 12 10" width="12" height="10" aria-hidden="true"><path d="M1 1l5 4-5 4zM6 1l5 4-5 4z" fill="currentColor"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="pop" id="pop" hidden>
+      <article class="card pop-card" id="popCard" role="dialog" aria-label="Scheda della tappa">
+        <button class="pop-x" id="popX" aria-label="Chiudi la scheda" title="Chiudi (Esc)">×</button>
+        <div id="popBody"></div>
+      </article>
+    </div>
+    <div class="empty-hint" id="hint" hidden></div>
+    <div class="nokey" id="nokey" hidden></div>
+  </main>
+</div>
+<noscript><p style="padding:20px">Per usare la mappa serve JavaScript.</p></noscript>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/names.js"></script>
+<script src="js/times.js"></script>
+<script src="js/moves.js"></script>
+<script src="js/art.js"></script>
+<script src="js/liturgia.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
