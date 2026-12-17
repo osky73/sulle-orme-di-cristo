@@ -80,7 +80,6 @@ const PHOTOS = {
   hermon: { q: 'Mount Hermon', must: 'hermon', t: 'Monte Ermon' },
   gaza: { q: 'Gaza Great Omari Mosque', must: 'gaza|omari', t: 'Gaza' },
   arish: { q: 'El Arish Sinai Egypt', must: 'arish', t: 'El-Arish' },
-  pelusium: { q: 'Pelusium Tell el-Farama', must: 'pelusium|farama', t: 'Pelusio' },
   tellbasta: { q: 'Tell Basta Bubastis Egypt', must: 'basta|bubast', t: 'Tell Basta' },
   wadinatrun: { q: 'Wadi El Natrun monastery', must: 'natrun|natroun|bishoy|macarius', t: 'Wadi Natrun' },
   matariyya: { q: 'Virgin Mary Tree Matariya Cairo', must: 'matari|mary', t: 'Matarea, Albero della Vergine' },
