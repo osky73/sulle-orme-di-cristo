@@ -354,3 +354,9 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .jtop b .jn{flex:none;font:700 15px/1 system-ui,sans-serif;font-style:normal;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--c,var(--ink));color:#fff;display:inline-grid;place-items:center}
 .jtop span{font-size:13px}
 @media (max-width:860px){.jtop b{font-size:18px}.jtop b .jn{font-size:14px;min-width:24px;height:24px}}
+/* bottone schermo intero (solo mobile) */
+.fsbtn{display:none}
+@media (max-width:860px){
+.fsbtn{display:grid;place-items:center;position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:6;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer;touch-action:manipulation}
+.fsbtn.on{background:#d62b2b;border-color:#fff;color:#fff}
+}
