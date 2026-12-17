@@ -1,0 +1,348 @@
+/* Mappa reale (Google Maps) */
+.gmap{position:absolute;inset:0;background:#e6dcc3}
+.layers{position:absolute;top:12px;left:12px;z-index:3;background:color-mix(in srgb,var(--panel) 95%,transparent);border:1px solid var(--line);border-radius:10px;padding:9px 12px;box-shadow:0 2px 10px rgba(0,0,0,.14);display:grid;gap:6px}
+.layers .lh{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--muted)}
+.layers .toggle{color:var(--ink);font-size:13px}
+.sw{width:16px;height:10px;display:inline-block;border-radius:2px;flex:none}
+.sw-o{background:linear-gradient(90deg,var(--ph-nat),var(--ph-esi))}.sw-m{background:var(--muted)}.sw-g{border:1px dashed var(--muted)}
+.regions{position:absolute;top:12px;left:240px;z-index:3;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 330px)}
+@media (max-width:860px){.regions{left:12px;top:auto;bottom:62px;max-width:calc(100% - 24px)}.layers{padding:7px 10px;gap:3px}.layers .toggle{font-size:12px}}
+.legend{z-index:3}
+@media (max-width:860px){.legend{display:none}}
+.nokey{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 92%,transparent);padding:20px;text-align:center}
+.nokey[hidden]{display:none}
+.nokey .box{max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;text-align:left;box-shadow:0 6px 24px rgba(0,0,0,.15)}
+.nokey h2{font:600 24px var(--font-d);margin:0 0 6px}
+.nokey code{background:color-mix(in srgb,var(--relief) 40%,transparent);padding:1px 5px;border-radius:4px;font-size:12px}
+.nokey ol{padding-left:20px;margin:8px 0 0;font-size:14px;color:var(--muted)}
+
+/* segnaposto e nomi (overlay HTML) */
+.gm-ov{position:absolute;pointer-events:none;white-space:nowrap}
+.gm-mk{cursor:pointer;pointer-events:auto}
+.gm-mk .sh{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--halo);border:2px solid var(--can);box-sizing:border-box;transition:transform .2s,background .2s}
+.gm-mk.k-apo .sh{background:var(--apo);border:1.5px solid var(--halo);border-radius:2px;transform:rotate(45deg)}
+.gm-mk.k-hist .sh{border-color:var(--wall);border-radius:2px}
+.gm-mk:hover .sh{transform:scale(1.3)}.gm-mk.k-apo:hover .sh{transform:rotate(45deg) scale(1.3)}
+.gm-mk.on .sh{background:var(--c,var(--ink));border-color:var(--halo);transform:scale(1.5)}
+.gm-mk.k-apo.on .sh{background:var(--apo);transform:rotate(45deg) scale(1.5)}
+.gm-mk.dim .sh{opacity:.55}
+.gm-mk .lab{position:absolute;display:grid;gap:0;line-height:1.15}
+.gm-mk .lab.r{left:12px;top:0;transform:translateY(-50%)}
+.gm-mk .lab.l{right:12px;top:0;transform:translateY(-50%);text-align:right}
+.gm-mk .lab.t{left:0;bottom:12px;transform:translateX(-50%);text-align:center}
+.gm-mk .lab.b{left:0;top:12px;transform:translateX(-50%);text-align:center}
+.lab span,.rg span{display:none}
+.show-o .lab .o,.show-m .lab .m,.show-o .rg .o,.show-m .rg .m{display:block}
+.lab .o{font:italic 600 15px var(--font-d);color:var(--ink)}
+.lab .m{font:500 11px var(--font-u);color:var(--muted)}
+.lab .o.m{font:italic 600 15px var(--font-d);color:var(--ink)}
+.show-m:not(.show-o) .lab .o.m{font:600 12px var(--font-u)}
+.lab span,.rg span{text-shadow:0 0 3px var(--halo),0 0 3px var(--halo),0 0 5px var(--halo),0 0 8px var(--halo)}
+.gm-mk.on .lab .o{color:var(--c,var(--ink))}
+.rg{transform:translate(-50%,-50%);text-align:center;line-height:1.3}
+.rg .o{font:600 11px var(--font-u);letter-spacing:.3em;color:color-mix(in srgb,var(--muted) 85%,transparent)}
+.rg .m{font:italic 500 12px var(--font-d);color:var(--muted)}
+.gmap.sat .lab span,.gmap.sat .rg span{color:#fff!important;text-shadow:0 0 3px #000,0 0 3px #000,0 0 6px #000}
+.names{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:2px}
+.names th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:2px 0 4px}
+.names td{padding:3px 8px 3px 0;border-top:1px solid var(--line);vertical-align:top}
+.names td:first-child{font:italic 600 14px var(--font-d)}
+.names td:last-child{color:var(--muted)}
+
+/* Slider del percorso */
+.journey{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--panel) 96%,transparent);border:1px solid var(--line);border-radius:12px;padding:10px 16px 8px 10px;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.jbtn{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--ink);color:var(--panel);font-size:15px;cursor:pointer;display:grid;place-items:center;padding:0 0 0 2px}
+.jbtn.playing{padding:0}
+.jmid{flex:1;min-width:0}
+.jtop{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:13px;margin-bottom:4px}
+.jtop b{font:600 17px var(--font-d);color:var(--c,var(--ink));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jtop span{color:var(--muted);font-size:12px;text-align:right}
+#jRange{width:100%;margin:0;height:22px;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;display:block}
+#jRange::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--jtrack,var(--line))}
+#jRange::-moz-range-track{height:8px;border-radius:4px;background:var(--jtrack,var(--line))}
+#jRange::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--panel);border:3px solid var(--c,var(--ink));margin-top:-6px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+#jRange::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--panel);border:3px solid var(--c,var(--ink))}
+.jphases{position:relative;height:14px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.jphases span{position:absolute;top:0;white-space:nowrap;transform:translateX(0)}
+.legend{bottom:104px}
+.empty-hint{bottom:auto}
+@media (max-width:860px){.regions{bottom:112px}.jphases{display:none}.jtop b{font-size:15px}.jtop{flex-direction:column;gap:0}.jtop span{text-align:left}.journey{padding:8px 12px 6px 8px}}
+.when{margin:0 0 10px;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--c,var(--muted)) 12%,transparent);border-radius:6px;padding:6px 10px}.when b{color:var(--c,var(--ink))}
+
+/* Pannello sinistro: solo l'elenco */
+.panel .list{padding-top:14px}
+
+/* Popup della scheda sopra la mappa */
+.pop{position:absolute;top:52px;right:12px;bottom:100px;width:min(470px,46%);z-index:5;display:flex;align-items:flex-start;pointer-events:none}
+.pop[hidden]{display:none}
+.pop-card{position:relative;margin:0;padding:0;width:100%;max-height:100%;overflow:auto;pointer-events:auto;overscroll-behavior:contain;box-shadow:0 10px 36px rgba(0,0,0,.32)}
+.pop-x{position:absolute;top:10px;right:22px;z-index:3;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:#d62b2b;color:transparent;font-size:0;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.pop-x::before,.pop-x::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:2.5px;background:#fff;border-radius:2px}
+.pop-x::before{transform:translate(-50%,-50%) rotate(45deg)}
+.pop-x::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.pop-x:hover{background:#b81f1f}
+.pbody{padding:14px 18px 16px}
+.pop-card h2{margin-right:0}
+.gal{background:#1b1610;border-radius:5px 10px 0 0;color:#eadfc8}
+.gimg{position:relative;display:grid;place-items:center;min-height:120px;max-height:300px;overflow:hidden}
+.gimg img{display:block;width:100%;max-height:300px;object-fit:contain}
+.gn{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:44px;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:26px;cursor:pointer;line-height:1;padding:0 0 4px}
+.gn:hover{background:rgba(0,0,0,.75)}.gp{left:0;border-radius:0 8px 8px 0}.gx{right:0;border-radius:8px 0 0 8px}
+.gc{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:999px;padding:1px 8px}
+.gcap{margin:0!important;padding:8px 14px 10px;font-size:12px;line-height:1.4;color:#d8ccb2}
+.gcap a,.gmsg a{color:#f0c987}
+.gcap b{color:#fff;font-weight:600}
+.gmsg{margin:0!important;padding:22px 16px;font-size:13px;color:#d8ccb2;text-align:center}
+.chip.oth{cursor:pointer}.chip.oth:hover{border-color:var(--ink)}
+@media (max-width:860px){
+  .pop{position:fixed;inset:0;width:auto;z-index:30;background:rgba(0,0,0,.4);padding:10px;pointer-events:auto;align-items:center}
+  .pop-card{max-height:100%}
+}
+
+/* Quadro al passaggio sul segnaposto */
+.tip{position:absolute;z-index:6;width:240px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.38)}
+.tip[hidden]{display:none}
+.tip img{display:block;width:100%;height:170px;object-fit:cover;background:#1b1610}
+.tip .tc{padding:7px 10px 8px;display:grid;gap:1px;line-height:1.25}
+.tip b{font:600 15px var(--font-d)}
+.tip span{font-size:12px;color:var(--muted)}
+.tip em{font-size:11px;color:var(--muted);font-style:normal;margin-top:2px}
+.gk{display:inline-block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;background:#f0c987;color:#1b1610;border-radius:4px;padding:0 6px;margin-right:4px}
+
+/* Pallino che percorre il tragitto */
+.dot{pointer-events:none;z-index:7;width:0;height:0}
+.dot i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--dc);border:3px solid #fff;box-shadow:0 0 0 2px var(--dc),0 2px 8px rgba(0,0,0,.5)}
+.dot i::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid var(--dc);opacity:.5;animation:dotp 1.8s ease-out infinite}
+@keyframes dotp{from{transform:scale(.6);opacity:.7}to{transform:scale(1.6);opacity:0}}
+.dot span{position:absolute;left:14px;top:-10px;white-space:nowrap;font:600 12px/1.2 var(--font-b,system-ui);background:rgba(255,255,255,.92);color:#222;border:1px solid var(--dc);border-radius:6px;padding:1px 6px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.jtrip{font-size:12px;color:var(--muted);margin:-2px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jtrip b{color:var(--ink)}
+.jspd{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 9px;font-size:12px;cursor:pointer;align-self:center}
+.jspd:hover{border-color:var(--ink)}
+.tripsum{font-size:13px;margin:0 0 10px;color:var(--ink)}
+.legend{bottom:122px}
+.pop{bottom:118px}
+@media (max-width:860px){.regions{bottom:128px}.jtrip{white-space:normal}}
+@media (prefers-reduced-motion:reduce){.dot i::after{animation:none}}
+
+/* Capitoli */
+.jchaps{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;padding-bottom:2px;scrollbar-width:thin}
+.jc{flex:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 11px;font-size:12px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.jc:hover{border-color:var(--pc)}
+.jc.on{background:var(--pc);border-color:var(--pc);color:#fff;font-weight:600}
+.jphases{position:relative;height:16px}
+.jphases span{position:absolute;transform:translateX(-1px);font-size:10px;line-height:16px;padding:0 3px;border-left:1px solid var(--line);color:var(--muted);cursor:pointer}
+.jphases span.on{color:var(--ink);font-weight:700;border-left-color:var(--ink)}
+.jphases span:hover{color:var(--ink)}
+.legend{bottom:152px}
+.pop{bottom:148px}
+@media (max-width:860px){.jphases{display:block}.regions{bottom:150px}}
+
+/* Quadro fermo su un punto: cliccabile */
+.tip.hold{box-shadow:0 12px 34px rgba(0,0,0,.45),0 0 0 2px var(--c,#999)}
+.tip .tn{display:block;font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-style:normal;margin-bottom:2px}
+.filters{padding-top:4px}
+
+.jchap{font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
+.jsl{display:flex;align-items:center;gap:8px}
+.jslmid{flex:1;min-width:0}
+.jarr{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:11px;cursor:pointer;display:grid;place-items:center;padding:0;align-self:flex-start;margin-top:-2px}
+.jarr:hover:not(:disabled){border-color:var(--ink)}
+.jarr:disabled{opacity:.3;cursor:default}
+.jbtn{position:relative;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.jbtn[data-spd]:not([data-spd=""])::after{content:attr(data-spd);position:absolute;right:-6px;top:-6px;background:#d62b2b;color:#fff;font:700 11px/1 system-ui,sans-serif;padding:3px 5px;border-radius:9px}
+
+.dot i{pointer-events:auto;cursor:grab;touch-action:none}
+.dot i::before{content:"";position:absolute;inset:-10px;border-radius:50%}
+body.dotdrag,body.dotdrag *{cursor:grabbing!important}
+
+.lit{margin:10px 18px 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 92%,#fff);font-size:13px;line-height:1.35}
+.lit-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.lit-h b{font:600 15px var(--font-d)}
+.lit-rite{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lit-rite button{border:0;background:transparent;padding:3px 9px;font-size:11.5px;cursor:pointer;color:var(--muted)}
+.lit-rite button.on{background:var(--ink);color:var(--panel)}
+.lit-day{margin:0 0 6px;color:var(--muted)}
+.lit-day b{color:var(--ink)}
+.lit-where{margin:0 0 8px}
+.lit-go{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left}
+.lit-ctl{display:flex;gap:6px}
+.lit-ctl input{flex:1;min-width:0;border:1px solid var(--line);border-radius:7px;padding:3px 6px;font:inherit;background:var(--panel);color:var(--ink)}
+.lit-ctl button{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 10px;cursor:pointer;font:inherit}
+
+/* elenco laterale richiudibile / mappa a tutto schermo */
+.ptoggle{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:4;width:22px;height:60px;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 10px 10px 0;background:var(--panel);color:var(--ink);cursor:pointer;font-size:11px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.ptoggle .pt-m{display:none}
+.app.nopanel{grid-template-columns:1fr}
+
+@media (max-width:860px){
+  .ptoggle{left:auto;right:12px;top:12px;transform:none;width:auto;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:17px;font-size:12.5px}
+  .ptoggle .pt-d{display:none}.ptoggle .pt-m{display:inline}
+  .app.nopanel{grid-template-rows:1fr}
+}
+/* riquadro dello slider trascinabile */
+.journey{cursor:grab;padding-top:16px}
+.journey.moving{cursor:grabbing;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+.journey button,.journey input,.journey .jphases span{cursor:pointer}
+.jgrip{position:absolute;top:5px;left:50%;width:46px;height:5px;margin-left:-23px;border-radius:3px;background:color-mix(in srgb,var(--ink) 28%,transparent);touch-action:none}
+
+/* versione compatta */
+.layers{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 11px;align-items:center}
+.layers .toggle{font-size:12.5px;white-space:nowrap}
+.jtrip:empty{display:none}
+.lit{margin:6px 14px 2px;padding:8px 10px;font-size:12.5px}
+.lit-h{margin-bottom:4px}
+.lit-h b{font-size:14px}
+.lit-day{margin:0 0 3px}
+.lit-where{margin:0 0 6px}
+.lit-ctl input{padding:2px 6px}
+.masthead{padding-bottom:6px}
+.lede{margin:4px 0 8px;font-size:13px}
+.panel .list{padding-top:8px}
+.foot{padding-top:6px}
+@media (max-width:860px){
+  .regions{display:none}
+  .masthead{padding-top:10px}.masthead h1{font-size:26px}
+  .jchap{display:none}
+  .journey{padding:14px 10px 6px 8px;gap:8px}
+  .jtop{flex-direction:row;flex-wrap:wrap;gap:0 10px}.jtop span{text-align:left}
+  .layers{left:8px;top:8px;gap:2px 10px;padding:5px 9px}
+  .layers .toggle{font-size:11.5px}
+}
+.regions{top:56px;left:12px}
+@media (max-width:860px){.layers{max-width:calc(100% - 170px)}}
+
+/* riquadro dello slider: sopra a tutta la pagina */
+.journey{position:fixed;right:auto;z-index:20}
+/* desktop: la mappa occupa sempre tutto lo schermo (meno l'elenco, se aperto) */
+.app{grid-template-rows:minmax(0,1fr);position:fixed;inset:0;height:auto}
+.stage{height:100%}
+.layers{top:12px;left:12px}
+.mapexpand{display:none}
+/* mobile: mappa in alto, il resto della pagina scorre sotto; bottone per la mappa a schermo intero */
+@media (max-width:860px){
+  .ptoggle{display:none}
+  .app{display:flex;flex-direction:column;position:static;height:auto}
+  .stage{flex:none}
+  .stage{height:48dvh;min-height:300px}
+  .app.mapfull .stage{height:100dvh}
+  .panel{overflow:visible;height:auto}
+  .mapexpand{display:block;position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:6;width:60px;height:22px;padding:0;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--panel);color:var(--ink);font-size:11px;line-height:1;box-shadow:0 -2px 8px rgba(0,0,0,.25);cursor:pointer}
+}
+
+/* maniglia per allargare il riquadro dello slider (solo desktop) */
+.jresize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:ew-resize;touch-action:none;z-index:2;
+  background:linear-gradient(135deg,transparent 0 50%,color-mix(in srgb,var(--ink) 55%,transparent) 50% 58%,transparent 58% 70%,color-mix(in srgb,var(--ink) 55%,transparent) 70% 78%,transparent 78%);border-radius:0 0 10px 0}
+@media (max-width:860px){.jresize{display:none}}
+
+/* legenda anche su mobile: in alto a sinistra, sotto il riquadro dei livelli */
+@media (max-width:860px){
+  .legend{display:block;top:90px;left:8px;bottom:auto!important;max-width:min(260px,calc(100% - 16px));font-size:11.5px;padding:6px 10px}
+  .legend[open]{max-height:calc(100% - 200px);overflow:auto}
+}
+
+/* legenda: sempre sulla mappa, in alto a sinistra, sotto il riquadro dei livelli */
+.legend{display:block;left:12px;bottom:auto!important;max-width:260px}
+.legend[open]{max-height:calc(100% - 230px);overflow:auto}
+@media (max-width:860px){.legend{left:8px;max-width:min(260px,calc(100% - 16px));font-size:11.5px;padding:6px 10px}}
+
+/* strumenti in alto a sinistra: tre riquadri separati, in linea su desktop (legenda · nomi/etichette · mappa/satellite) */
+.maptools{position:absolute;top:12px;left:12px;right:12px;z-index:3;display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;pointer-events:none}
+.maptools>*{pointer-events:auto}
+.maptools .legend,.maptools .layers{position:relative;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;margin:0;max-width:none;border-radius:10px;border-width:1px}
+.maptools .legend{box-shadow:0 2px 10px rgba(0,0,0,.14);padding:6px 11px;font-size:12.5px;max-width:260px;white-space:nowrap}
+.maptools .legend ul{white-space:normal}
+.maptools .legend[open]{max-height:calc(100dvh - 240px);overflow:auto}
+@media (max-width:860px){.maptools{top:8px;left:8px;right:8px;gap:6px}.maptools .layers{max-width:100%}.maptools .legend{font-size:11.5px}}
+/* la lista della legenda si apre come tendina sotto il pulsante, senza spostare gli altri riquadri */
+.maptools .legend[open]{max-height:none;overflow:visible}
+.maptools .legend ul{position:absolute;top:100%;left:0;margin:4px 0 0;width:270px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:4}
+.maptools .legend ul li{white-space:normal}
+
+/* liturgia: una riga e due radio */
+.lit-line{margin:0 0 4px;color:var(--muted)}
+.lit-line b{color:var(--ink)}
+.lit-radios{display:flex;gap:16px}
+.lit-radios label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
+.lit-radios input{accent-color:var(--can,#6b3f69)}
+
+.lit-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:3px}
+.lit-title{color:var(--muted)}
+.lit-radios{gap:12px}
+.lit-radios label{font-size:12.5px}
+.lit-line{margin:0}
+.lit-line b{font-weight:600}
+.lit-top{flex-wrap:nowrap}
+.lit-title{font-size:12.5px;white-space:nowrap}
+.lit-radios{gap:10px;flex:none}
+.lit-radios label{font-size:12px;gap:4px;white-space:nowrap}
+/* la tendina della legenda sta sopra agli altri riquadri, anche quando vanno a capo */
+.maptools .legend{z-index:6}
+.maptools .legend[open]{z-index:7}
+.lit-title{white-space:normal;min-width:0;flex:1 1 auto}
+.lit-top{align-items:flex-start}
+/* liturgia: titolo e due radio ravvicinati sulla stessa riga */
+.lit{padding-left:10px;padding-right:10px}
+.lit-top{flex-wrap:nowrap;align-items:center;gap:8px}
+.lit-title{white-space:nowrap;flex:0 1 auto;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.lit-radios{gap:7px;flex:none}
+.lit-radios label{font-size:12px;gap:3px}
+.lit-radios input{width:13px;height:13px;margin:0}
+.lit-top{justify-content:flex-start;gap:6px}
+.lit-title{flex:0 0 auto}
+.lit-radios{gap:6px}
+/* liturgia: sfondo colorato (colore della fase in corso) */
+.lit{background:color-mix(in srgb,var(--lc,var(--apo)) 20%,var(--panel));border-color:color-mix(in srgb,var(--lc,var(--apo)) 55%,var(--line));transition:background .4s,border-color .4s}
+.lit-title{color:color-mix(in srgb,var(--lc,var(--apo)) 55%,var(--ink))}
+.lit-radios input{accent-color:var(--lc,var(--apo))}
+/* liturgia: sfondo scuro nel colore della fase, testo chiaro */
+.lit{background:color-mix(in srgb,var(--lc,var(--apo)) 38%,#1d1812);border-color:color-mix(in srgb,var(--lc,var(--apo)) 70%,#1d1812);color:#f6efe0}
+.lit-title,.lit-line,.lit-line b{color:#f6efe0}
+.lit-title{opacity:.85}
+.lit-radios label{color:#f6efe0}
+.lit-radios input{accent-color:#f6efe0}
+/* desktop: i tre riquadri stanno in alto a destra */
+@media (min-width:861px){.maptools{justify-content:flex-end}}
+.lede{display:block;margin:2px 0 10px;font-size:13px;color:var(--muted)}
+/* desktop: a spalla chiusa resta un box flottante con titolo, liturgia e spunta apocrifi */
+@media (min-width:861px){
+  .app.nopanel .panel{position:absolute;top:12px;left:56px;width:340px;max-height:none;overflow:visible;z-index:8;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.22);padding:0 0 12px}
+  .app.nopanel .panel .list,.app.nopanel .panel .foot{display:none}
+  .app.nopanel .masthead{padding:12px 16px 4px}
+  .app.nopanel .masthead h1{font-size:24px}
+  .app.nopanel .lede{margin:2px 0 6px;font-size:12px}
+  .app.nopanel .filters{padding:4px 16px 6px}
+  .app.nopanel #lit{margin:4px 12px 0}
+}
+@media (min-width:861px){
+  .app.nopanel .panel{width:420px;padding:0 0 18px}
+  .app.nopanel .masthead{padding:20px 24px 6px}
+  .app.nopanel .masthead h1{font-size:30px}
+  .app.nopanel .lede{margin:4px 0 10px;font-size:13px}
+  .app.nopanel .filters{padding:6px 24px 10px}
+  .app.nopanel #lit{margin:6px 18px 0}
+}
+@media (min-width:861px){.app.nopanel .panel{left:12px}}
+@media (max-width:860px){.masthead{padding-top:28px}}
+/* mobile, mappa espansa: titolo e sottotitolo restano sopra la mappa */
+@media (max-width:860px){
+  .app.mapfull{background:var(--panel)}
+  .app.mapfull .panel{display:contents}
+  .app.mapfull .masthead{order:-2;background:var(--panel);padding:12px 16px 6px}
+  .app.mapfull .masthead h1{font-size:22px}
+  .app.mapfull .lede{display:block;margin:2px 0 0;font-size:12px}
+  .app.mapfull .stage{height:calc(100dvh - var(--mh,96px))}
+}
+/* mobile, mappa espansa: titolo, sottotitolo e liturgia restano fuori, sotto la mappa */
+@media (max-width:860px){
+  .app.mapfull .masthead{order:1;padding:10px 16px 4px}
+  .app.mapfull #lit{order:2;margin:4px 12px 8px}
+  .app.mapfull .filters{order:3}
+  .app.mapfull .list{order:4}
+  .app.mapfull .foot{order:5}
+}
+.jarr{letter-spacing:-3px;font-size:11px;padding-right:0}.jarr{text-indent:-1px}
+@media (max-width:860px){.app.mapfull .masthead h1{font-size:30px}}
+
+.jarr{letter-spacing:0;text-indent:0;padding:0;line-height:0;width:26px;height:26px}.jarr svg{display:block;width:11px;height:9px}
