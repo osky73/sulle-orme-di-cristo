@@ -609,6 +609,8 @@ function setProgress(f) { state.f = Math.max(0, Math.min(1, f)); updateDots(); }
 let raf = null, lastTs = 0, speedIdx = 0, holding = false, holdTimer = null, playing = false;
 const SPEEDS = [1, 2, 3];
 const jRange = $('#jRange'), jTitle = $('#jTitle'), jTime = $('#jTime'), jTrip = $('#jTrip'), jPlay = $('#jPlay'), jChap = $('#jChap'), jPrev = $('#jPrev'), jNext = $('#jNext'), jBox = $('#journey'), jPhases = $('#jPhases');
+// la data va sulla riga sotto il titolo, davanti al testo del percorso
+{ const sub = document.createElement('div'); sub.className = 'jsub'; jTrip.parentNode.insertBefore(sub, jTrip); sub.append(jTime, jTrip); }
 function buildChapter(k) {
   curCh = k; const c = CHAPTERS[k], seg = [];
   jRange.max = SLIDER_MAX;
@@ -783,7 +785,7 @@ function initLayout() {
   app.style.removeProperty('grid-template-rows');
   // riquadro dello slider: sta sopra a tutta la pagina (position: fixed), di base agganciato al bordo basso della mappa;
   // si trascina dalle parti libere e può stare anche fuori dalla mappa, ma mai fuori dallo schermo
-  document.body.appendChild(jb);
+  document.body.appendChild(jb); document.body.appendChild(pop);   // la scheda sta sopra anche al riquadro dello slider
   // all'apertura il riquadro entra morbidamente da fuori schermo, da sinistra
   jb.classList.add('jenter'); jb.addEventListener('animationend', e => { if (e.animationName === 'jenter') jb.classList.remove('jenter'); });
   setTimeout(() => jb.classList.remove('jenter'), 2500);
