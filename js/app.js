@@ -784,6 +784,9 @@ function initLayout() {
   // riquadro dello slider: sta sopra a tutta la pagina (position: fixed), di base agganciato al bordo basso della mappa;
   // si trascina dalle parti libere e può stare anche fuori dalla mappa, ma mai fuori dallo schermo
   document.body.appendChild(jb);
+  // all'apertura il riquadro entra morbidamente da fuori schermo, da sinistra
+  jb.classList.add('jenter'); jb.addEventListener('animationend', e => { if (e.animationName === 'jenter') jb.classList.remove('jenter'); });
+  setTimeout(() => jb.classList.remove('jenter'), 2500);
   let pos = null, off = null, moving = false, cw = null;
   const rz = document.createElement('div'); rz.className = 'jresize'; rz.title = 'Trascina per allargare o stringere · doppio clic per ripristinare'; jb.appendChild(rz);
   function place() {
