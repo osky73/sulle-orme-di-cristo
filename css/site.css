@@ -405,3 +405,7 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 }
 .pop-x{border:0!important}
 .jarr svg{width:14px!important;height:12px!important}
+/* frecce capitolo senza cerchio: meno spazio */
+.journey .jarr{width:18px!important;height:26px!important;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;color:var(--ink)}
+.journey .jarr:disabled,.journey .jarr[disabled]{opacity:.3}
+.journey .jsl{gap:6px!important}
