@@ -26,7 +26,7 @@ const MOVES = {
   13: { actors: [{ who: 'Gesù', from: 'nazareth', legs: [] }] },
   14: { actors: [
         { who: 'Gesù (a 12 anni)', legs: [{ r: 'twelve', m: 'walk' }] },
-        { who: 'Maria e Giuseppe', c: '#2f6fa3', legs: [{ r: 'twelve', m: 'walk' }, { to: 'beeroth', m: 'walk', hyp: true }, { to: 'jerusalem', m: 'walk', hyp: true }] }] },
+        { who: 'Maria e Giuseppe', c: '#2f6fa3', legs: [{ r: 'twelve', m: 'walk' }, { r: 'j2bee', m: 'walk', hyp: true }, { r: 'j2bee', rev: true, m: 'walk', hyp: true }] }] },
   15: { actors: [{ who: 'Gesù', legs: [{ r: 'bapt', m: 'walk' }] }] },
   16: { actors: [{ who: 'Gesù', legs: [{ r: 'tempt', m: 'walk' }] }] },
   17: { actors: [{ who: 'Gesù', legs: [{ r: 'tocana', m: 'walk' }] }] },

@@ -464,32 +464,53 @@ function markList() {
 function renderControls() {
   $('#apoToggle').onchange = e => setApo(e.target.checked);
   const flip = (id, cls) => $(id).onchange = e => gmapEl.classList.toggle(cls, e.target.checked);
-  const eraSet = () => { const old = document.querySelector('input[name=nameEra]:checked').value === 'old'; gmapEl.classList.toggle('show-o', old); gmapEl.classList.toggle('show-m', !old); };   // nomi del tempo di Gesù oppure attuali
+  const eraSet = () => { const old = document.querySelector('input[name=nameEra]:checked').value === 'old'; gmapEl.classList.toggle('show-o', old); gmapEl.classList.toggle('show-m', !old); if (map) map.setOptions({ styles: old ? PLAIN : PLAIN.slice(1) }); if (window.__ancientLayers && eraSet.last !== old) window.__ancientLayers(old); eraSet.last = old; };   // nomi del tempo di Gesù oppure attuali
   document.querySelectorAll('input[name=nameEra]').forEach(r => r.onchange = eraSet); eraSet();
   const applyType = () => { if (!map) return; const sat = document.querySelector('input[name=mapType]:checked').value === 'sat'; map.setMapTypeId(sat ? 'satellite' : 'terrain'); };
-  window.__applyType = applyType;
+  window.__applyType = applyType; window.__eraSet = eraSet;
   document.querySelectorAll('input[name=mapType]').forEach(r => r.onchange = applyType);
 }
 
 
 /* ---------- livelli storici: strade romane (Itiner-e), mappa di Kent 1912, mondo antico (DARE) ---------- */
 function initLayers() {
-  let roads = null, kent = null, dare = null;
+  let roads = null;
   const on = id => $('#' + id).checked;
+  const roadsZoom = () => { if (!roads) return; const z = map.getZoom(), vis = on('lyRoads');
+    roads.forEach(o => o.l.setMap(vis && z >= (o.main ? 6.4 : 12) ? map : null)); };
   $('#lyRoads').onchange = () => {
     if (!roads) { roads = (window.ITINERE || []).map(r => { const p = []; for (let k = 1; k + 1 < r.length; k += 2) p.push({ lat: r[k + 1], lng: r[k] });
-      return new G.Polyline({ path: p, clickable: false, zIndex: 2, strokeColor: r[0] ? '#a3402f' : '#b8693a', strokeOpacity: r[0] ? 0.8 : 0.6, strokeWeight: r[0] ? 2.4 : 1.4 }); }); }
-    roads.forEach(l => l.setMap(on('lyRoads') ? map : null));
+      return { main: !!r[0], l: new G.Polyline({ path: p, clickable: false, zIndex: 2, strokeColor: r[0] ? '#a3402f' : '#b8693a', strokeOpacity: r[0] ? 0.8 : 0.6, strokeWeight: r[0] ? 2.4 : 1.4 }) }; });
+      map.addListener('zoom_changed', roadsZoom); }
+    roadsZoom();
   };
-  $('#lyKent').onchange = () => {
-    if (!kent) kent = new G.GroundOverlay('kent1912.webp', { north: 33.6555, south: 30.8421, east: 36.4129, west: 34.0009 }, { opacity: 0.78, clickable: false });
-    kent.setMap(on('lyKent') ? map : null);
+  let kr = null, kp = null, kiw = null;
+  const kinfo = (pos, n, extra) => { if (!kiw) kiw = new G.InfoWindow(); kiw.setContent('<b>' + n + '</b><br><small>' + (extra || '') + 'Fonte: ' + window.KENT.src + '</small>'); kiw.setPosition(pos); kiw.open({ map }); };
+  const KCOL = ['#9fb7b0', '#d69d77', '#dca794', '#808e74', '#e3d5a8'];
+  $('#lyKentR').onchange = () => {
+    if (!kr) {
+      kr = window.KENT.regions.map(r => { const water = r[0] === 0, p = new G.Polygon({ paths: r[2].map(c => ({ lat: c[1], lng: c[0] })), strokeOpacity: 0, strokeWeight: 0, fillColor: KCOL[r[0]], fillOpacity: water ? 0.55 : 0.4, zIndex: 1 });
+        p.addListener('click', e => kinfo(e.latLng, r[1])); return p; });
+      kr = kr.concat(window.KENT.labels.map(l => new G.Marker({ position: { lat: l[1], lng: l[2] }, clickable: false, icon: { path: G.SymbolPath.CIRCLE, scale: 0 }, label: { text: l[0].toUpperCase(), color: '#5b2230', fontSize: '11px', fontWeight: '700' }, zIndex: 2 })));
+    }
+    kr.forEach(o => o.setMap(on('lyKentR') ? map : null));
   };
+  let pl = null;
+  const plZoom = () => { if (!pl) return; const z = map.getZoom(), vis = on('lyDare');
+    pl.forEach(o => o.m.setMap(vis && z >= [0, 6.4, 8, 12, 9][o.t] ? map : null)); };
   $('#lyDare').onchange = () => {
-    if (!dare) dare = new G.ImageMapType({ tileSize: new G.Size(256, 256), name: 'DARE', opacity: 0.85, maxZoom: 11,
-      getTileUrl: (c, z) => z > 11 || z < 3 ? null : 'https://dh.gu.se/tiles/imperium/' + z + '/' + c.x + '/' + c.y + '.png' });
-    const k = map.overlayMapTypes.getArray().indexOf(dare);
-    if (on('lyDare') && k < 0) map.overlayMapTypes.push(dare); else if (!on('lyDare') && k >= 0) map.overlayMapTypes.removeAt(k);
+    if (!pl) { const iw = new G.InfoWindow();
+      pl = window.PLEIADES.places.map(p => { const m = new G.Marker({ position: { lat: p[1], lng: p[2] }, title: p[0], icon: { path: G.SymbolPath.CIRCLE, scale: 3.4, fillColor: '#1f5f7a', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 1 }, label: { text: p[0], color: '#1f4f66', fontSize: '10.5px', fontStyle: 'italic', className: 'kentLbl' }, zIndex: 3 });
+        m.addListener('click', () => { iw.setContent('<b>' + p[0] + '</b><br><small>Luogo antico (periodo romano). Fonte: Pleiades / DARE, CC BY &middot; <a target="_blank" rel="noopener" href="https://pleiades.stoa.org/places/' + p[4] + '">scheda</a></small>'); iw.setPosition({ lat: p[1], lng: p[2] }); iw.open({ map }); });
+        return { m, t: p[3] }; });
+      map.addListener('zoom_changed', plZoom); }
+    plZoom();
+  };
+  ['lyRoads', 'lyDare'].forEach(id => $('#' + id).onchange());
+  let saved = null; const LY = ['lyRoads', 'lyKentR', 'lyDare'];
+  window.__ancientLayers = show => {   // "Attuale" spegne i livelli antichi, "Tempo di Gesù" li ripristina
+    if (!show) { saved = {}; LY.forEach(id => { saved[id] = $('#' + id).checked; $('#' + id).checked = false; $('#' + id).onchange(); }); }
+    else if (saved) { LY.forEach(id => { $('#' + id).checked = saved[id]; $('#' + id).onchange(); }); saved = null; }
   };
 }
 
