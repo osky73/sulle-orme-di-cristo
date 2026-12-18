@@ -444,3 +444,6 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .maptools .lyMenu ul{left:auto;right:0;width:250px}
 
 .kentLbl{transform:translate(0,-14px);text-shadow:0 0 3px #fff8e6,0 0 3px #fff8e6,0 0 2px #fff8e6}
+/* numerini nei cerchietti: centrati otticamente */
+.it .no,.kicker .no{box-sizing:border-box;line-height:1;padding-top:1px;font-variant-numeric:tabular-nums}
+.kicker .no{padding-left:0;padding-right:0;min-width:24px}
