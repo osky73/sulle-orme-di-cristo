@@ -464,11 +464,33 @@ function markList() {
 function renderControls() {
   $('#apoToggle').onchange = e => setApo(e.target.checked);
   const flip = (id, cls) => $(id).onchange = e => gmapEl.classList.toggle(cls, e.target.checked);
-  $('#lyOld').onchange = e => { gmapEl.classList.toggle('show-o', e.target.checked); gmapEl.classList.toggle('show-m', !e.target.checked); };   // acceso: nomi antichi; spento: nomi attuali
-  gmapEl.classList.toggle('show-m', !$('#lyOld').checked);
-  const applyType = () => { if (!map) return; const sat = document.querySelector('input[name=mapType]:checked').value === 'sat'; map.setMapTypeId(sat ? ($('#lyGoogle').checked ? 'hybrid' : 'satellite') : 'terrain'); };
-  $('#lyGoogle').onchange = e => { if (map) map.setOptions({ styles: e.target.checked ? null : PLAIN }); applyType(); };
+  const eraSet = () => { const old = document.querySelector('input[name=nameEra]:checked').value === 'old'; gmapEl.classList.toggle('show-o', old); gmapEl.classList.toggle('show-m', !old); };   // nomi del tempo di Gesù oppure attuali
+  document.querySelectorAll('input[name=nameEra]').forEach(r => r.onchange = eraSet); eraSet();
+  const applyType = () => { if (!map) return; const sat = document.querySelector('input[name=mapType]:checked').value === 'sat'; map.setMapTypeId(sat ? 'satellite' : 'terrain'); };
+  window.__applyType = applyType;
   document.querySelectorAll('input[name=mapType]').forEach(r => r.onchange = applyType);
+}
+
+
+/* ---------- livelli storici: strade romane (Itiner-e), mappa di Kent 1912, mondo antico (DARE) ---------- */
+function initLayers() {
+  let roads = null, kent = null, dare = null;
+  const on = id => $('#' + id).checked;
+  $('#lyRoads').onchange = () => {
+    if (!roads) { roads = (window.ITINERE || []).map(r => { const p = []; for (let k = 1; k + 1 < r.length; k += 2) p.push({ lat: r[k + 1], lng: r[k] });
+      return new G.Polyline({ path: p, clickable: false, zIndex: 2, strokeColor: r[0] ? '#a3402f' : '#b8693a', strokeOpacity: r[0] ? 0.8 : 0.6, strokeWeight: r[0] ? 2.4 : 1.4 }); }); }
+    roads.forEach(l => l.setMap(on('lyRoads') ? map : null));
+  };
+  $('#lyKent').onchange = () => {
+    if (!kent) kent = new G.GroundOverlay('kent1912.webp', { north: 33.6555, south: 30.8421, east: 36.4129, west: 34.0009 }, { opacity: 0.78, clickable: false });
+    kent.setMap(on('lyKent') ? map : null);
+  };
+  $('#lyDare').onchange = () => {
+    if (!dare) dare = new G.ImageMapType({ tileSize: new G.Size(256, 256), name: 'DARE', opacity: 0.85, maxZoom: 11,
+      getTileUrl: (c, z) => z > 11 || z < 3 ? null : 'https://dh.gu.se/tiles/imperium/' + z + '/' + c.x + '/' + c.y + '.png' });
+    const k = map.overlayMapTypes.getArray().indexOf(dare);
+    if (on('lyDare') && k < 0) map.overlayMapTypes.push(dare); else if (!on('lyDare') && k >= 0) map.overlayMapTypes.removeAt(k);
+  };
 }
 
 /* ---------- spostamenti: geometria e tempi ---------- */
@@ -933,14 +955,16 @@ function holdAtTick() {                 // ferma il percorso, mostra il quadro, 
 }
 function resumeFromHold() {
   if (!holding) return; holding = false; hideTip();
-  if (state.ep >= CHAPTERS[curCh].b) { stopPlay(); lastTrip = null; jTrip.innerHTML = 'Fine del capitolo ' + (curCh + 1) + (curCh < CHAPTERS.length - 1 ? ' · scegli il capitolo successivo' : ''); return; }
-  select(state.ep + 1, { noScroll: true });          // il pallino riparte quando la mappa si è spostata
+  if (state.ep >= CHAPTERS[curCh].b) {
+    if (curCh >= CHAPTERS.length - 1) { stopPlay(); lastTrip = null; jTrip.innerHTML = 'Fine del percorso'; return; }
+    select(CHAPTERS[curCh + 1].a, { noScroll: true });  // fine capitolo: il play prosegue nel blocco (slider) successivo
+  } else select(state.ep + 1, { noScroll: true });          // il pallino riparte quando la mappa si è spostata
   whenCamIdle(() => { if (!playing || raf) return; lastTs = performance.now(); raf = requestAnimationFrame(frame); });
 }
 function startPlay() {
   holding = false; playing = true;
   if (state.ep == null || chapOf[state.ep] !== curCh) select(CHAPTERS[curCh].a, { noScroll: true });
-  else if (state.f >= 1) select(state.ep >= CHAPTERS[curCh].b ? CHAPTERS[curCh].a : state.ep + 1, { noScroll: true });
+  else if (state.f >= 1) select(state.ep >= CHAPTERS[curCh].b ? CHAPTERS[curCh < CHAPTERS.length - 1 ? curCh + 1 : curCh].a : state.ep + 1, { noScroll: true });  // a fine capitolo il play passa al successivo (dopo l'ultimo ricomincia da capo)
   jPlay.textContent = '❚❚'; jPlay.classList.add('playing'); jPlay.setAttribute('aria-label', 'Ferma il percorso');
   lastTs = performance.now(); raf = requestAnimationFrame(frame);
 }
@@ -973,7 +997,7 @@ async function start() {
         cameraControl: !matchMedia('(max-width:860px)').matches,
         scrollwheel: true, isFractionalZoomEnabled: true, streetViewControl: false, fullscreenControl: false, clickableIcons: false, styles: PLAIN });
       G.event.addListenerOnce(map, 'tilesloaded', () => {});
-      buildMap();   // zoom con rotella/pizzico: gestito da Google (animato e fluido); initSmoothWheel() resta disponibile ma non è usata
+      buildMap(); initLayers();   // zoom con rotella/pizzico: gestito da Google (animato e fluido); initSmoothWheel() resta disponibile ma non è usata
       gmapEl.addEventListener('pointerdown', () => { camStop(); camDone = []; });
     } catch (err) { showNoKey('load'); }
   }
