@@ -59,9 +59,9 @@ function showNoKey(why) {
 }
 function makeOverlay() {
   return class Ov extends google.maps.OverlayView {
-    constructor(la, lo, el) { super(); this.ll = new google.maps.LatLng(la, lo); this.el = el; }
+    constructor(la, lo, el, fast) { super(); this.ll = new google.maps.LatLng(la, lo); this.el = el; this.fast = !!fast; if (fast) { el.style.left = '0'; el.style.top = '0'; el.style.willChange = 'transform'; } }
     onAdd() { this.getPanes().overlayMouseTarget.appendChild(this.el); }
-    draw() { const p = this.getProjection(); if (!p) return; const pt = p.fromLatLngToDivPixel(this.ll); this.el.style.left = pt.x + 'px'; this.el.style.top = pt.y + 'px'; }
+    draw() { const p = this.getProjection(); if (!p) return; const pt = p.fromLatLngToDivPixel(this.ll); if (this.fast) { this.el.style.transform = 'translate3d(' + pt.x + 'px,' + pt.y + 'px,0)'; return; } this.el.style.left = pt.x + 'px'; this.el.style.top = pt.y + 'px'; }
     setLL(la, lo) { this.ll = new google.maps.LatLng(la, lo); this.draw(); }
     onRemove() { this.el.remove(); }
   };
@@ -180,8 +180,9 @@ function camNow(ll, z) {
   const zz = frac ? z : Math.round(z);
   if (map.moveCamera) map.moveCamera({ center: ll, zoom: zz }); else { map.setZoom(zz); map.setCenter(ll); }
 }
-function camStop() { if (camAnim) { cancelAnimationFrame(camAnim); camAnim = null; } }
-function whenCamIdle(fn) { if (!camAnim) fn(); else camDone.push(fn); }
+let camBusy = false, camTok = 0;
+function camStop() { camTok++; camBusy = false; if (camAnim) { cancelAnimationFrame(camAnim); camAnim = null; } }
+function whenCamIdle(fn) { if (!camAnim && !camBusy) fn(); else camDone.push(fn); }
 function flushCam() { const f = camDone; camDone = []; f.forEach(fn => fn()); }
 /* sposta la mappa: parte piano, accelera, poi rallenta fino a fermarsi */
 function animateTo(c, z, dur, ease) {
@@ -197,7 +198,26 @@ function animateTo(c, z, dur, ease) {
   };
   camAnim = requestAnimationFrame(tick);
 }
-const glide = (c, z) => animateTo(c, z);
+/* Spostamento della mappa raster: usa le animazioni native di Google (zoom e traslazione fatti dalla GPU),
+   senza ridisegnare le tessere a ogni fotogramma. Lontano: zoom indietro → traslazione → zoom avanti. */
+const idleOnce = ms => new Promise(res => {
+  let d = false, l = null; const f = () => { if (d) return; d = true; try { l && l.remove(); } catch (_) {} res(); };
+  l = google.maps.event.addListenerOnce(map, 'idle', f); setTimeout(f, ms);
+});
+async function nativeGo(c, z) {
+  camStop(); const tok = ++camTok; camBusy = true;
+  try {
+    const z0 = Math.round(map.getZoom()), c0 = map.getCenter(), W = gmapEl.clientWidth, H = gmapEl.clientHeight;
+    const dist = zz => { const a = worldPx(c0.lat(), c0.lng(), zz), b = worldPx(c.lat, c.lng, zz); return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    let zt = Math.min(z0, z); while (zt > 3 && dist(zt) > 0.8 * Math.min(W, H)) zt--;
+    if (zt < z0) { map.setZoom(zt); await idleOnce(1500); if (tok !== camTok) return; }
+    if (dist(zt) > 1) { map.panTo(c); await idleOnce(2500); if (tok !== camTok) return; }
+    if (z !== zt) { map.setZoom(z); await idleOnce(1500); if (tok !== camTok) return; }
+  } catch (err) { console.warn('camera nativa: fallback', err); try { camNow(c, z); } catch (_) {} }
+  if (tok === camTok) { camBusy = false; flushCam(); }
+}
+const fracOK = () => !!(map.getIsFractionalZoomEnabled && map.getIsFractionalZoomEnabled() && map.getRenderingType && map.getRenderingType() === 'VECTOR');
+const glide = (c, z) => { if (reduce || fracOK() || !map.panTo) animateTo(c, z); else nativeGo(c, z); };
 /* Rotellina e pizzico: un solo livello alla volta, verso il puntatore, con una pausa */
 function initSmoothWheel() {
   let busy = 0, acc = 0;
@@ -501,12 +521,12 @@ function applyHidden() {
   return true;
 }
 function posAt(a, t) {
-  const n = a.pts.length; if (n < 2 || a.hours <= 0) return { ll: a.pts[0], k: 0, path: [a.pts[0]] };
+  const n = a.pts.length; if (n < 2 || a.hours <= 0) return { ll: a.pts[0], k: 0, i: 0 };
   t = Math.max(0, Math.min(t, a.hours)); let k = 0;
   while (k < n - 2 && a.hrs[k + 1] <= t) k++;
   const dt = a.hrs[k + 1] - a.hrs[k], u = dt > 0 ? (t - a.hrs[k]) / dt : 0;
   const ll = [a.pts[k][0] + (a.pts[k + 1][0] - a.pts[k][0]) * u, a.pts[k][1] + (a.pts[k + 1][1] - a.pts[k][1]) * u];
-  return { ll, k: a.cum[k] + (a.cum[k + 1] - a.cum[k]) * u, path: a.pts.slice(0, k + 1).concat([ll]) };
+  return { ll, k: a.cum[k] + (a.cum[k + 1] - a.cum[k]) * u, i: k };
 }
 function fmtDur(h) {
   if (h <= 0) return '0 min';
@@ -542,7 +562,7 @@ const epAtValue = v => { const c = CHAPTERS[curCh]; let i = c.a; while (i < c.b 
 
 /* ---------- pallini e scie sulla mappa ---------- */
 let dots = [];
-function clearDots() { dots.forEach(d => { d.ov.setMap(null); d.trail.setMap(null); }); dots = []; }
+function clearDots() { dots.forEach(d => { d.ov.setMap(null); d.trail.setMap(null); d.live.setMap(null); }); dots = []; }
 function setupDots(i) {
   clearDots(); if (!map || !OvC) return;
   const ep = EPISODES[i];
@@ -550,9 +570,10 @@ function setupDots(i) {
     const c = a.c || css('--ph-' + ep.ph), el = document.createElement('div');
     el.className = 'gm-ov dot'; el.style.setProperty('--dc', c);
     el.innerHTML = '<i></i><span>' + esc(a.who) + '</span>';
-    const ov = new OvC(a.pts[0][0], a.pts[0][1], el); ov.setMap(map);
-    const trail = new google.maps.Polyline({ map, clickable: false, strokeColor: c, strokeOpacity: 0.95, strokeWeight: 5, zIndex: 6, path: [] });
-    dots.push({ a, ov, trail, el });
+    const ov = new OvC(a.pts[0][0], a.pts[0][1], el, true); ov.setMap(map);
+    const pl = () => new google.maps.Polyline({ map, clickable: false, strokeColor: c, strokeOpacity: 0.95, strokeWeight: 5, zIndex: 6, path: [] });
+    const trail = pl(), live = pl(); if (!a.llp) a.llp = a.pts.map(q => ({ lat: q[0], lng: q[1] }));
+    dots.push({ a, ov, trail, live, el, ki: -1 });
     enableDotDrag(el, a, i);
   });
 }
@@ -572,7 +593,7 @@ function enableDotDrag(el, a, i) {
     const T = trip(i).T, z = map.getZoom(), r = gmapEl.getBoundingClientRect(), cc = map.getCenter(), w = worldPx(cc.lat(), cc.lng(), z);
     const m = [w[0] + e.clientX - (r.left + r.width / 2), w[1] + e.clientY - (r.top + r.height / 2)];
     const win = Math.max(0.3 * a.hours, 1.5), lo = Math.max(0, tCur - win), hi = Math.min(a.hours, tCur + win);
-    let best = null, P = a.pts.map(q => worldPx(q[0], q[1], z));
+    let best = null; if (a._Pz !== z) { a._P = a.pts.map(q => worldPx(q[0], q[1], z)); a._Pz = z; } const P = a._P;
     for (let k = 0; k < P.length - 1; k++) {
       if (a.hrs[k + 1] < lo || a.hrs[k] > hi) continue;
       const vx = P[k + 1][0] - P[k][0], vy = P[k + 1][1] - P[k][1], L = vx * vx + vy * vy;
@@ -583,7 +604,7 @@ function enableDotDrag(el, a, i) {
     if (!best) return;
     tCur = Math.max(0, Math.min(a.hours, best.h));
     const f = T > 0 ? tCur / T : 0;
-    jRange.value = Math.round(STARTS[i] + f * (SPANS[i] - 1)); setProgress(f);
+    jRange.value = Math.round(STARTS[i] + f * (SPANS[i] - 1)); setProgress(f, true);
   });
   const end = e => { if (!drag) return; drag = false; document.body.classList.remove('dotdrag'); try { knob.releasePointerCapture(e.pointerId); } catch (_) {} };
   knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
@@ -595,7 +616,11 @@ function updateDots() {
   dots.forEach(d => {
     const off = d.a.apo && !state.apo; d.el.style.display = off ? 'none' : '';
     const p = posAt(d.a, t); d.ov.setLL(p.ll[0], p.ll[1]);
-    d.trail.setPath(!off && p.path.length > 1 ? p.path.map(q => ({ lat: q[0], lng: q[1] })) : []);
+    if (off || d.a.hours <= 0) { if (d.ki !== -2) { d.trail.setPath([]); d.live.setPath([]); d.ki = -2; } }
+    else {
+      if (p.i !== d.ki) { d.trail.setPath(d.a.llp.slice(0, p.i + 1)); d.ki = p.i; }
+      d.live.setPath([d.a.llp[p.i], { lat: p.ll[0], lng: p.ll[1] }]);
+    }
   });
   const a = trip(state.ep).actors[0], p = posAt(a, t);
   let txt;
@@ -605,9 +630,24 @@ function updateDots() {
     txt = esc(a.who) + ' ' + a.modes.map(m => MODE_TXT[m]).join(' e ') + ' · ' + Math.round(p.k) + ' di ' + Math.round(a.km) + ' km · ' +
       (a.hours < DAY_H ? fmtDur(h) + ' di cammino' : 'giorno ' + day + ' di ' + nDays) + (a.hyp ? ' · in parte ricostruito' : '');
   }
-  jTrip.innerHTML = txt;
+  if (txt !== lastTrip) { jTrip.innerHTML = txt; lastTrip = txt; }
 }
-function setProgress(f) { state.f = Math.max(0, Math.min(1, f)); updateDots(); }
+let lastTrip = null, smRaf = null, smEp = null, smTgt = 0, smTs = 0;
+function setProgress(f, smooth) {
+  f = Math.max(0, Math.min(1, f));
+  if (!smooth || reduce) { if (smRaf) { cancelAnimationFrame(smRaf); smRaf = null; } state.f = f; updateDots(); return; }
+  /* trascinamento: il pallino insegue il dito con una piccola inerzia, invece di saltare da un passo all'altro */
+  smTgt = f; smEp = state.ep; if (smRaf) return;
+  smTs = performance.now();
+  const tick = now => {
+    if (state.ep !== smEp) { smRaf = null; return; }
+    const dt = Math.min(0.05, (now - smTs) / 1000); smTs = now;
+    const d = smTgt - state.f, k = 1 - Math.exp(-dt / 0.06);
+    if (Math.abs(d) < 0.0004) { state.f = smTgt; smRaf = null; updateDots(); return; }
+    state.f += d * k; updateDots(); smRaf = requestAnimationFrame(tick);
+  };
+  smRaf = requestAnimationFrame(tick);
+}
 
 /* ---------- slider del percorso ---------- */
 let raf = null, lastTs = 0, speedIdx = 0, holding = false, holdTimer = null, playing = false;
@@ -656,7 +696,7 @@ function initJourney() {
     iPrev = i; hideTip();
     const f = (v - STARTS[i]) / Math.max(1, SPANS[i] - 1);
     if (i !== state.ep) select(i, { noScroll: true, f });
-    setProgress(f);
+    setProgress(f, true);
     if (dragging && i === CHAPTERS[curCh].b && f >= 1) { lock = { x: lastX, v: endOf(i) }; whenCamIdle(() => { if (lock) tipAtDot(i, true); }); }   // arrivo alla fine del capitolo
   });
   // clic = avvia/ferma; tenendo premuto: ×2 dopo mezzo secondo, ×3 dopo 1,3 s
@@ -850,7 +890,7 @@ function initLayout() {
   place();
 }
 function syncJourney() {
-  const i = state.ep;
+  const i = state.ep; lastTrip = null;
   if (i == null) { jTitle.textContent = 'Scegli un capitolo e muovi il cursore'; jTime.textContent = ''; jTrip.textContent = ''; jBox.style.removeProperty('--c'); clearDots(); return; }
   if (chapOf[i] !== curCh) buildChapter(chapOf[i]);
   const ep = EPISODES[i], w = (typeof WHEN !== 'undefined' && WHEN[i]) || null;
@@ -879,7 +919,7 @@ function holdAtTick() {                 // ferma il percorso, mostra il quadro, 
 }
 function resumeFromHold() {
   if (!holding) return; holding = false; hideTip();
-  if (state.ep >= CHAPTERS[curCh].b) { stopPlay(); jTrip.innerHTML = 'Fine del capitolo ' + (curCh + 1) + (curCh < CHAPTERS.length - 1 ? ' · scegli il capitolo successivo' : ''); return; }
+  if (state.ep >= CHAPTERS[curCh].b) { stopPlay(); lastTrip = null; jTrip.innerHTML = 'Fine del capitolo ' + (curCh + 1) + (curCh < CHAPTERS.length - 1 ? ' · scegli il capitolo successivo' : ''); return; }
   select(state.ep + 1, { noScroll: true });          // il pallino riparte quando la mappa si è spostata
   whenCamIdle(() => { if (!playing || raf) return; lastTs = performance.now(); raf = requestAnimationFrame(frame); });
 }
