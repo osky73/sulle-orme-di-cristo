@@ -108,8 +108,8 @@ function refreshVis() {
   if (!map) return; const z = map.getZoom();
   for (const id in stations) { const o = stations[id];
     const noApo = o.s.k === 'apo' && !state.apo;
-    o.el.style.display = (!o.hid && !noApo && (o.on || z >= MK_Z[o.p])) ? '' : 'none';
-    o.lab.style.display = (!noApo && (o.on || z >= LB_Z[o.p])) ? '' : 'none'; }
+    o.el.style.display = (!o.hid && !noApo && (o.on || z >= Math.min(MK_Z[o.p], o.s.pz || 99))) ? '' : 'none';
+    o.lab.style.display = (!noApo && (o.on || z >= Math.min(LB_Z[o.p], o.s.pz || 99))) ? '' : 'none'; }
   areas.forEach(o => { o.el.style.display = (z >= o.a.z0 && z <= o.a.z1) ? '' : 'none'; });
   clearTimeout(refreshVis.t); refreshVis.t = setTimeout(declutter, 80);
 }
@@ -569,9 +569,7 @@ function reachOf(i) {
 let revKey = '';
 function applyHidden() {
   const i = state.ep, ids = new Set();
-  if (i != null) { const t = state.f * trip(i).T, r = reachOf(i);
-    const dest = trip(i).dest;
-    EPISODES[i].st.forEach(id => { if (r[id] <= t + 0.01 || dest.has(id)) ids.add(id); }); }
+  if (i != null) EPISODES[i].st.forEach(id => ids.add(id));   // tutte le tappe dell'episodio visibili fin dall'inizio
   const key = i + ':' + [...ids].join(',');
   if (key === revKey) return false; revKey = key;
   for (const id in stations) stations[id].hid = i != null && !seenBefore[i].has(id) && !ids.has(id);
