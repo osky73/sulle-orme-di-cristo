@@ -67,14 +67,23 @@
         <li><svg viewBox="0 0 30 12"><path d="M1 6H29" stroke="var(--apo)" stroke-width="3" stroke-dasharray="1.5 6" stroke-linecap="round"/></svg>Percorso apocrifo o di tradizione</li>
       </ul>
     </details>
-    <div class="layers" role="group" aria-label="Livelli dei nomi">
-      <label class="toggle"><input type="checkbox" id="lyOld" checked> Nomi al tempo di Gesù</label>
-      <label class="toggle"><input type="checkbox" id="lyGoogle"> Etichette Google</label>
+    <div class="layers" role="radiogroup" aria-label="Nomi dei luoghi">
+      <label class="toggle"><input type="radio" name="nameEra" value="old" checked> Tempo di Gesù</label>
+      <label class="toggle"><input type="radio" name="nameEra" value="now"> Attuale</label>
     </div>
     <div class="layers maptype" role="radiogroup" aria-label="Tipo di mappa">
       <label class="toggle"><input type="radio" name="mapType" value="terrain" checked> Mappa</label>
       <label class="toggle"><input type="radio" name="mapType" value="sat"> Satellite</label>
     </div>
+    <details class="legend lyMenu" id="lyMenu">
+      <summary>Livelli</summary>
+      <ul>
+        <li><label class="toggle"><input type="checkbox" id="lyRoads"> Strade romane (Itiner-e)</label></li>
+        <li><label class="toggle"><input type="checkbox" id="lyKent"> Mappa antica di Kent (1912)</label></li>
+        <li><label class="toggle"><input type="checkbox" id="lyDare"> Mondo antico (DARE)</label></li>
+        <li class="lyCred">Fonti: Itiner-e (De Soto et al. 2025) · Kent 1912, Library of Congress · DARE, J. Åhlfeldt / Pleiades</li>
+      </ul>
+    </details>
     </div>
     <button type="button" class="mapexpand" id="mapExpand">▼</button>
     <button type="button" class="fsbtn" id="fsBtn" aria-label="Schermo intero" title="Schermo intero"></button>
@@ -114,6 +123,7 @@
 <script src="js/moves.js"></script>
 <script src="js/art.js"></script>
 <script src="js/liturgia.js"></script>
+<script src="js/itinere.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
