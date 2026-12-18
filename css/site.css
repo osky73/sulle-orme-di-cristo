@@ -439,3 +439,6 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .journey .jsub{flex-direction:column;align-items:flex-start;gap:0}
 .journey .jsub #jTime::after{content:none!important}
 }
+
+.lyMenu ul li{display:block}.lyMenu .toggle{color:var(--ink);font-size:12.5px;white-space:nowrap}.lyMenu .lyCred{font-size:10.5px;color:var(--muted);line-height:1.35;margin-top:4px}
+.maptools .lyMenu ul{left:auto;right:0;width:250px}
