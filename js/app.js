@@ -211,7 +211,21 @@ async function nativeGo(c, z) {
     const dist = zz => { const a = worldPx(c0.lat(), c0.lng(), zz), b = worldPx(c.lat, c.lng, zz); return Math.hypot(a[0] - b[0], a[1] - b[1]); };
     let zt = Math.min(z0, z); while (zt > 3 && dist(zt) > 0.8 * Math.min(W, H)) zt--;
     if (zt < z0) { map.setZoom(zt); await idleOnce(1500); if (tok !== camTok) return; }
-    if (dist(zt) > 1) { map.panTo(c); await idleOnce(2500); if (tok !== camTok) return; }
+    if (dist(zt) > 1) {                  // traslazione lenta (≈3×): parte piano, accelera, rallenta fino a fermarsi
+      const px = dist(zt), dur = Math.max(2100, Math.min(4200, 1800 + px * 2.6));
+      const p0 = worldPx(map.getCenter().lat(), map.getCenter().lng(), 0), p1 = worldPx(c.lat, c.lng, 0), zc = Math.round(map.getZoom());
+      await new Promise(res => {
+        const t0 = performance.now();
+        const tick = now => {
+          if (tok !== camTok) return res();
+          const u = Math.min(1, (now - t0) / dur), e = easeInOut(u);
+          camNow(latLngOf([p0[0] + (p1[0] - p0[0]) * e, p0[1] + (p1[1] - p0[1]) * e], 0), zc);
+          if (u < 1) requestAnimationFrame(tick); else res();
+        };
+        requestAnimationFrame(tick);
+      });
+      if (tok !== camTok) return;
+    }
     if (z !== zt) { map.setZoom(z); await idleOnce(1500); if (tok !== camTok) return; }
   } catch (err) { console.warn('camera nativa: fallback', err); try { camNow(c, z); } catch (_) {} }
   if (tok === camTok) { camBusy = false; flushCam(); }
