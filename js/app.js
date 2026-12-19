@@ -83,9 +83,9 @@ function buildMap() {
     el.className = 'gm-ov gm-mk k-' + s.k; el.dataset.id = id;
     el.innerHTML = '<span class="sh"></span>' + labelHTML(nm[0], nm[1], s.lp || 'r');
     el.addEventListener('click', () => { if (playing) { stopPlay(); hideTip(); } selectByStation(id); });
-    el.addEventListener('mouseenter', () => { if (holding) clearTimeout(holdTimer); else hoverTip(id); });
+    el.addEventListener('mouseenter', () => { keepTip(); if (holding) clearTimeout(holdTimer); else hoverTip(id); });
     el.addEventListener('mouseleave', () => { if (holding) armHold(); });
-    el.addEventListener('mouseleave', () => { if (!holding) hideTip(); });
+    el.addEventListener('mouseleave', () => { if (!holding) softHide(); });
     const ov = new Ov(s.la, s.lo, el); ov.setMap(map);
     stations[id] = { s, p, el, ov, on: false, lab: el.querySelector('.lab') };
   }
@@ -268,12 +268,33 @@ function fly(ep) { fitBox(epBox(ep), ep.st.every(id => id.startsWith('j-')) ? 0.
 function select(i, opts) {
   opts = opts || {};
   if (i == null || i < 0 || i >= EPISODES.length) { deselect(); return; }
+  if (opts.open) { openPage(i); return; }   // la scheda è una pagina a sé, non più un riquadro sulla mappa
   state.ep = i; state.f = opts.f || 0; state.stn = opts.st || null; if (opts.open) state.pop = true;
   applySelection(); renderPop(); markList(); syncJourney(); hideTip(); fly(EPISODES[i]);
+  const pg = list.querySelector('.phg.ph-' + EPISODES[i].ph); if (pg) pg.open = true;   // il blocco della tappa scelta si apre da solo
   try { history.replaceState(null, '', '#ep' + (i + 1)); } catch (_) {}
   const cur = list.querySelector('.it[aria-current="true"]');
   if (cur && !opts.noScroll) cur.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
   if (opts.pin) pinTip(i);
+}
+/* La scheda di ogni tappa è una pagina a sé: si ricorda dov'era la mappa per poterci tornare */
+const BACK_KEY = 'gesu-back';
+function openPage(i) {
+  try {
+    const c = map && map.getCenter();
+    if (c) sessionStorage.setItem(BACK_KEY, JSON.stringify({ ep: i, lat: c.lat(), lng: c.lng(), z: map.getZoom(), phase: state.phase }));
+  } catch (_) {}
+  const p = (typeof PAGES !== 'undefined' && PAGES[i]) || null;
+  if (p) location.href = p;
+}
+function restoreBack() {
+  const m = /^#back(\d+)$/.exec(location.hash); if (!m) return false;
+  const i = +m[1] - 1; if (i < 0 || i >= EPISODES.length || !map) return false;
+  let b = null; try { b = JSON.parse(sessionStorage.getItem(BACK_KEY) || 'null'); } catch (_) {}
+  select(i, { noScroll: true });
+  const g = list.querySelector('.phg.ph-' + EPISODES[i].ph); if (g) g.open = true;
+  const cur = list.querySelector('.it[aria-current="true"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  return true;
 }
 function deselect() {
   state.ep = null; state.pop = false; state.f = 0; applySelection(); renderPop(); markList(); stopPlay(); syncJourney(); hideTip();
@@ -343,7 +364,18 @@ async function photosFor(i) {
   res.forEach((r, k) => { if (r) out.push(Object.assign({}, defs[k], r)); });
   return out;
 }
-let tipTok = 0, pinTimer = null;
+let tipTok = 0, pinTimer = null, softTimer = null, fadeTimer = null;
+const MORE = '<button type="button" class="more">Scopri di più</button>';
+/* rollout: il riquadro resta 1 secondo, poi sfuma e si chiude; tornandoci sopra si annulla */
+function tipBar(sec) { tip.classList.remove('closing'); void tip.offsetWidth; if (sec) { tip.style.setProperty('--dur', sec + 's'); tip.classList.add('closing'); } }   // filetto di chiusura automatica
+function softHide() {
+  clearTimeout(softTimer); clearTimeout(fadeTimer); tipBar(1);
+  softTimer = setTimeout(() => { tip.classList.add('out'); fadeTimer = setTimeout(hideTip, 450); }, 1000);
+}
+function keepTip() { clearTimeout(softTimer); clearTimeout(fadeTimer); tip.classList.remove('out', 'closing'); if (holding) clearTimeout(holdTimer); }   // al rollover il filetto si ferma
+tip.addEventListener('mouseenter', keepTip);
+tip.addEventListener('mouseleave', () => { if (!holding) softHide(); else { armHold(); tipBar(3); } });
+tip.addEventListener('click', () => { if (tip.dataset.ep !== undefined) openPage(+tip.dataset.ep); });   // tutta la schedina porta alla pagina
 async function showTip(i, anchor, sid) {
   const tok = ++tipTok, sd = stnDefs(sid);
   let arts = sd ? await artForDefs(sd) : await artFor(i);
@@ -352,20 +384,27 @@ async function showTip(i, anchor, sid) {
   if (tok !== tipTok || state.pop) return;
   const a = arts[0], ep = EPISODES[i], places = ep.st.filter(id => STATIONS[id]).map(id => (NAMES[id] && NAMES[id][0]) || STATIONS[id].n);
   const head = '<em class="tn">' + (i + 1) + '. ' + esc(ep.title) + '</em>';
-  if (a) tip.innerHTML = '<img alt="' + esc(a.t || ep.title) + '" src="' + esc(a.thumb) + '" onerror="this.remove()"><div class="tc">' + head + '<b>' + esc(a.t || ep.title) + '</b><span>' + esc(a.who || '') + '</span>' + (arts.length > 1 ? '<em>+' + (arts.length - 1) + ' in galleria</em>' : '') + '</div>';
-  else tip.innerHTML = '<div class="tc">' + head + '<b>' + esc(ep.title) + '</b><span>' + esc(places.slice(0, 3).join(' · ')) + '</span></div>';   // senza immagini: solo titolo e luoghi
-  tip.hidden = false;
+  const ARW = '<i class="go" aria-hidden="true">&rarr;</i>';
+  if (a) tip.innerHTML = '<div class="tim"><img alt="' + esc(a.t || ep.title) + '" src="' + esc(a.thumb) + '" onerror="this.remove()"><div class="cap"><i class="tno">' + (i + 1) + '</i><div class="ct"><b>' + esc(a.t || ep.title) + '</b>' + (a.who ? '<span>' + esc(a.who) + '</span>' : '') + '</div>' + ARW + '</div></div>';
+  else tip.innerHTML = '<div class="tc"><i class="tno">' + (i + 1) + '</i><div class="ct"><b>' + esc(ep.title) + '</b><span>' + esc(places.slice(0, 3).join(' · ')) + '</span></div>' + ARW + '</div>';   // senza immagini: titolo e luoghi
+  tip.insertAdjacentHTML('beforeend', '<i class="tbar"><b></b></i>');
+  clearTimeout(softTimer); tip.classList.remove('out', 'closing'); tip.dataset.ep = i;
+  tip.style.visibility = 'hidden'; tip.hidden = false;
+  const im = tip.querySelector('img');
+  if (im && !im.complete) await new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 1500); });   // il riquadro prende la forma del quadro
+  if (tok !== tipTok || state.pop) return;
+  tip.style.visibility = '';
   const sr = stageEl.getBoundingClientRect(), ar = anchor.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
   let x = ar.left + ar.width / 2 - sr.left - tw / 2, y = ar.top - sr.top - th - 16;
   if (y < 8) y = ar.bottom - sr.top + 16;
   tip.style.left = Math.max(8, Math.min(x, sr.width - tw - 8)) + 'px';
   tip.style.top = Math.max(8, Math.min(y, sr.height - th - 100)) + 'px';
 }
-function hideTip() { tipTok++; clearTimeout(pinTimer); tip.hidden = true; tip.classList.remove('hold'); }
+function hideTip() { tipTok++; clearTimeout(pinTimer); clearTimeout(softTimer); clearTimeout(fadeTimer); tip.hidden = true; tip.classList.remove('hold', 'out', 'closing'); tip.style.visibility = ''; }
 function tipAtDot(i, hold) {
   const el = dots[0] && dots[0].el.querySelector('i'), id = EPISODES[i].st.find(x => stations[x]);
   const anchor = el || (id && stations[id].el.querySelector('.sh')); if (!anchor) return;
-  showTip(i, anchor).then(() => { if (hold && !tip.hidden) tip.classList.add('hold'); });
+  showTip(i, anchor).then(() => { if (hold && !tip.hidden) { tip.classList.add('hold'); tipBar(3); } });
 }
 function hoverTip(id) { if (state.pop) return; const i = epForStation(id); if (i >= 0) showTip(i, stations[id].el.querySelector('.sh'), id); }
 function pinTip(i) {
@@ -413,6 +452,44 @@ function stationNames(ep) {
     return '<tr><td>' + esc(n[0] || '—') + '</td><td>' + esc(same && n[0] ? n[1] : n[1]) + '</td></tr>'; }).join('');
   return rows ? '<h3>Nomi dei luoghi</h3><table class="names"><thead><tr><th>Al tempo di Gesù</th><th>Oggi</th></tr></thead><tbody>' + rows + '</tbody></table>' : '';
 }
+/* desktop: la scheda si trascina dalla fascia colorata in alto */
+let popDX = 0, popDY = 0;
+const popDesk = () => window.matchMedia('(min-width:861px)').matches;
+function applyPopPos() {
+  pop.style.transform = (popDesk() && (popDX || popDY)) ? 'translate(' + popDX + 'px,' + popDY + 'px)' : '';
+  if (!popDesk()) { pop.style.width = ''; popCard.style.height = ''; popCard.style.maxHeight = ''; }
+}
+window.addEventListener('resize', applyPopPos);
+popBody.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.phband'); if (!b || e.button || !popDesk()) return;
+  e.preventDefault();
+  const sx = e.clientX, sy = e.clientY, ox = popDX, oy = popDY, r = popCard.getBoundingClientRect();
+  try { b.setPointerCapture(e.pointerId); } catch (_) {}
+  const mv = ev => {
+    let nx = ox + ev.clientX - sx, ny = oy + ev.clientY - sy;
+    const rx = r.left + (nx - ox), ry = r.top + (ny - oy), w = window.innerWidth, h = window.innerHeight;
+    if (rx < 120 - r.width) nx += 120 - r.width - rx; if (rx > w - 120) nx -= rx - (w - 120);
+    if (ry < 0) ny -= ry; if (ry > h - 48) ny -= ry - (h - 48);
+    popDX = nx; popDY = ny; applyPopPos();
+  };
+  const up = () => { b.removeEventListener('pointermove', mv); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up); };
+  b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+});
+/* desktop: maniglia di ridimensionamento nell'angolo in basso a sinistra */
+popBody.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.rzh'); if (!g || e.button || !popDesk()) return;
+  e.preventDefault();
+  const sx = e.clientX, sy = e.clientY, r = popCard.getBoundingClientRect(), w0 = r.width, h0 = r.height;
+  const maxW = r.right - 8, maxH = window.innerHeight - 8 - r.top;
+  try { g.setPointerCapture(e.pointerId); } catch (_) {}
+  const mv = ev => {
+    const w = Math.max(320, Math.min(maxW, w0 - (ev.clientX - sx))), h = Math.max(260, Math.min(maxH, h0 + ev.clientY - sy));
+    pop.style.width = w + 'px'; popCard.style.maxHeight = 'none'; popCard.style.height = h + 'px';
+    // la scheda è ancorata a destra: allargandola cresce verso sinistra
+  };
+  const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); };
+  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+});
 function renderPop() {
   if (!state.pop || state.ep == null) { pop.hidden = true; stageEl.classList.remove('popopen'); galTok++; return; }
   hideTip();
@@ -421,8 +498,8 @@ function renderPop() {
   const hasApo = state.apo && (ep.a || (ep.apo && ep.apo.length));
   const last = ep.st[ep.st.length - 1];
   const others = EPISODES.map((e, j) => [e, j]).filter(([e, j]) => j !== state.ep && e.st.includes(last) && (state.apo || !e.apoOnly));
-  let h = '<div class="gal" id="gal"><p class="gmsg">Cerco il quadro…</p></div><div class="pbody">' +
-    '<div class="kicker"><span class="no">' + n + '</span>' + esc(PHASES[ep.ph]) + '</div>' +
+  let h = '<div class="phband">' + esc(PHASES[ep.ph]) + '</div><div class="gal" id="gal"><p class="gmsg">Cerco il quadro…</p></div><div class="pbody">' +
+    '<div class="kicker"><span class="no">' + n + '</span>Tappa ' + n + ' di ' + EPISODES.length + '</div>' +
     '<h2>' + esc(ep.title) + '</h2><p class="where">' + esc(ep.place) + '</p>' +
     (w ? '<p class="when"><b>Quando.</b> ' + esc(w.d) + ' · ' + esc(w.e) + '</p>' : '') + (tripSummary(state.ep) ? '<p class="tripsum"><b>Spostamenti.</b> ' + tripSummary(state.ep) + '</p>' : '') + '<p>' + esc(ep.t) + '</p>';
   if (ep.can && ep.can.length) h += '<h3>Nei Vangeli canonici</h3>' + chips(ep.can, 'can');
@@ -435,8 +512,8 @@ function renderPop() {
   h += stationNames(ep);
   if (others.length) h += '<h3>Altri fatti in questo luogo</h3><div class="refs">' + others.map(([e, j]) => '<button class="chip oth" data-i="' + j + '">' + (j + 1) + '. ' + esc(e.title) + '</button>').join('') + '</div>';
   h += '<div class="nav"><button class="btn" id="prevBtn"' + (n === 1 ? ' disabled' : '') + '>← Precedente</button>' +
-    '<button class="btn pri" id="nextBtn"' + (n === EPISODES.length ? ' disabled' : '') + '>Successiva →</button></div></div>';
-  popBody.innerHTML = h; pop.hidden = false; stageEl.classList.add('popopen');
+    '<button class="btn pri" id="nextBtn"' + (n === EPISODES.length ? ' disabled' : '') + '>Successiva →</button></div><span class="rzh" title="Ridimensiona"></span></div>';
+  popBody.innerHTML = h; pop.hidden = false; stageEl.classList.add('popopen'); applyPopPos();
   popBody.scrollTop = 0; popCard.scrollTop = 0;
   $('#prevBtn').onclick = () => select(state.ep - 1, { noScroll: true });
   $('#nextBtn').onclick = () => select(state.ep + 1, { noScroll: true });
@@ -444,22 +521,38 @@ function renderPop() {
   fillGallery(state.ep);
 }
 function renderList() {
-  let h = '', last = null;
+  let h = '', last = null, n = 0;
+  const close = () => { if (last !== null) h += '</div></details>'; };
   EPISODES.forEach((ep, i) => {
-    if (ep.ph !== last) { last = ep.ph; h += '<div class="ph-head ph-' + ep.ph + '" data-ph="' + ep.ph + '">' + esc(PHASES[ep.ph]) + '</div>'; }
-    h += '<button class="it ph-' + ep.ph + '" data-i="' + i + '"><span class="no">' + (i + 1) + '</span><span class="tt">' + esc(ep.title) + '<small>' + esc(ep.place) + '</small></span>' + (ep.apoOnly ? '<span class="ab" title="Solo apocrifi e tradizione">A</span>' : '') + '</button>';
+    if (ep.ph !== last) {
+      close(); last = ep.ph;
+      const cnt = EPISODES.filter(e => e.ph === ep.ph).length;
+      h += '<details class="phg ph-' + ep.ph + '" data-ph="' + ep.ph + '"' + (n++ === 0 ? ' open' : '') + '><summary class="ph-head"><span class="chev" aria-hidden="true"></span><span class="pht">' + esc(PHASES[ep.ph]) + '</span><span class="phn">' + cnt + (cnt === 1 ? ' tappa' : ' tappe') + '</span></summary><div class="phb">';
+    }
+    h += '<button class="it ph-' + ep.ph + '" data-i="' + i + '" title="' + esc(ep.place) + '"><span class="no">' + (i + 1) + '</span><span class="tt">' + esc(ep.title) + '<small>' + esc(ep.place) + '</small></span>' + (ep.apoOnly ? '<span class="ab" title="Solo apocrifi e tradizione">A</span>' : '') + '</button>';
   });
+  close();
   list.innerHTML = h;
   list.onclick = e => { const b = e.target.closest('.it'); if (b) select(+b.dataset.i, { open: true, noScroll: true }); };
 }
+/* un solo blocco aperto alla volta: aprendone uno si chiudono gli altri */
+let accordionOn = false;
+function accordion() {
+  if (accordionOn) return; accordionOn = true;
+  list.addEventListener('toggle', e => {
+    const d = e.target; if (!d.classList || !d.classList.contains('phg') || !d.open) return;
+    list.querySelectorAll('.phg[open]').forEach(o => { if (o !== d) o.open = false; });
+  }, true);
+}
 function markList() {
+  accordion();
   list.querySelectorAll('.it').forEach(b => {
     const i = +b.dataset.i, ep = EPISODES[i];
     b.setAttribute('aria-current', i === state.ep ? 'true' : 'false');
     b.hidden = state.phase !== 'all' && ep.ph !== state.phase;
     b.classList.toggle('dim', !!(ep.apoOnly && !state.apo));
   });
-  list.querySelectorAll('.ph-head').forEach(h => { h.hidden = state.phase !== 'all' && h.dataset.ph !== state.phase; });
+  list.querySelectorAll('.phg').forEach(h => { h.hidden = state.phase !== 'all' && h.dataset.ph !== state.phase; });
 }
 function renderControls() {
   $('#apoToggle').onchange = e => setApo(e.target.checked);
@@ -612,6 +705,30 @@ CHAPTERS.forEach((c, k) => {
   idx.forEach((i, j) => { STARTS[i] = Math.round(acc / sum * SLIDER_MAX); acc += w[j]; SPANS[i] = Math.round(acc / sum * SLIDER_MAX) - STARTS[i]; });
 });
 let curCh = 0;
+/* Copertina di capitolo: quadro ingrandito + titolo; si chiude da sola con un filetto che si ferma al rollover */
+const cover = document.createElement('div'); cover.id = 'cover'; cover.hidden = true; stageEl.appendChild(cover);
+let coverTok = 0, coverAfter = null, coverFade = null;
+function cancelCover() { coverTok++; coverAfter = null; clearTimeout(coverFade); cover.hidden = true; cover.classList.remove('out'); }
+function closeCover() {
+  if (cover.hidden || cover.classList.contains('out')) return;
+  const f = coverAfter; coverAfter = null; cover.classList.add('out');
+  clearTimeout(coverFade); coverFade = setTimeout(() => { cover.hidden = true; cover.classList.remove('out'); }, 520);
+  if (f) f();
+}
+cover.addEventListener('click', closeCover);
+async function showCover(k, before, after) {
+  cancelCover(); const tok = coverTok, c = CHAPTERS[k];
+  let arts = []; try { arts = await artFor(c.a); if (!arts.length) arts = await photosFor(c.a); } catch (_) {}
+  if (tok !== coverTok) return;
+  const a = arts[0];
+  cover.style.setProperty('--c', css('--ph-' + EPISODES[c.a].ph));
+  cover.innerHTML = (a ? '<img class="cv-img" alt="" src="' + esc(a.thumb) + '" onerror="this.remove()">' : '') + '<div class="cv-sh"></div>' +
+    '<div class="cv-t"><small>Capitolo ' + (k + 1) + ' di ' + CHAPTERS.length + '</small><h2>' + esc(c.t) + '</h2></div>' +
+    (a ? '<span class="cv-cr">' + esc((a.t || '') + (a.who ? ' · ' + a.who : '')) + '</span>' : '') + '<i class="cv-bar"><b></b></i>';
+  cover.classList.remove('out'); cover.hidden = false; coverAfter = after || null;
+  cover.querySelector('.cv-bar b').addEventListener('animationend', closeCover);
+  if (before) before();
+}
 const endOf = i => STARTS[i] + SPANS[i] - 1;
 const epAtValue = v => { const c = CHAPTERS[curCh]; let i = c.a; while (i < c.b && v >= STARTS[i + 1]) i++; return i; };
 
@@ -725,7 +842,7 @@ function buildChapter(k) {
   jBox.style.setProperty('--cc', css('--ph-' + EPISODES[c.a].ph));
 }
 function initJourney() {
-  const goCh = k => { if (k < 0 || k >= CHAPTERS.length) return; stopPlay(); buildChapter(k); select(CHAPTERS[k].a, { noScroll: false }); };
+  const goCh = k => { if (k < 0 || k >= CHAPTERS.length) return; stopPlay(); showCover(k, () => { buildChapter(k); select(CHAPTERS[k].a, { noScroll: true }); }); };
   jPrev.onclick = () => goCh(curCh - 1); jNext.onclick = () => goCh(curCh + 1);
   buildChapter(0);
   let dragging = false, lock = null, lastX = 0, iPrev = null, justReleased = false;
@@ -840,9 +957,55 @@ function initLayout() {
   const label = () => { const closed = app.classList.contains('nopanel'); btn.textContent = closed ? '▶' : '◀'; btn.setAttribute('aria-expanded', String(!closed)); btn.title = closed ? 'Mostra l’elenco delle tappe' : 'Chiudi l’elenco laterale'; };
   try { localStorage.removeItem('gesu-nopanel'); } catch (_) {}   // all'apertura la spalla è sempre aperta
   label();
+  let slideT = null;
+  // cambia il layout lasciando ferma la mappa: ricalcola la dimensione e rimette il centro dove stava sullo schermo
+  const keepMap = change => {
+    const r0 = stageEl.getBoundingClientRect(); change(); const r1 = stageEl.getBoundingClientRect();
+    const sh = (r1.left + r1.width / 2) - (r0.left + r0.width / 2);
+    if (!map) return;
+    const c = map.getCenter(), z = map.getZoom();
+    try { google.maps.event.trigger(map, 'resize'); } catch (_) {}
+    const pr = map.getProjection();
+    if (c && pr && sh) { const pt = pr.fromLatLngToPoint(c), sc = Math.pow(2, z); map.setCenter(pr.fromPointToLatLng(new google.maps.Point(pt.x + sh / sc, pt.y))); }
+    else if (c) map.setCenter(c);
+  };
+  // copia "fantasma" del box col logo: identica al box vero, senza elenco, non cliccabile
+  const makeGhost = panelEl => {
+    const g = panelEl.cloneNode(true); g.classList.add('ghostbox'); g.setAttribute('aria-hidden', 'true');
+    g.querySelectorAll('.list,.foot').forEach(e => e.remove());
+    const src = panelEl.querySelectorAll('input'); g.querySelectorAll('input').forEach((i, k) => { i.removeAttribute('name'); i.tabIndex = -1; i.checked = src[k].checked; });
+    app.appendChild(g); return g;
+  };
+  let slideTok = 0;
+  // esegue fn quando finisce davvero la transizione/animazione (non a tempo fisso: il primo fotogramma può ritardare)
+  const whenDone = (el, evt, fn, max) => {
+    const tok = ++slideTok; let done = false;
+    const go = () => { if (done || tok !== slideTok) return; done = true; el.removeEventListener(evt, h); clearTimeout(slideT); fn(); };
+    const h = e => { if (e.target === el) go(); };
+    el.addEventListener(evt, h); slideT = setTimeout(go, max);
+  };
   btn.onclick = () => {
-    app.classList.toggle('nopanel'); label();
-    setTimeout(() => { fixMap(); place(); }, 60);
+    const panelEl = $('.panel'), closing = !app.classList.contains('nopanel');
+    if (mobile() || !panelEl || matchMedia('(prefers-reduced-motion:reduce)').matches) { app.classList.toggle('nopanel'); label(); setTimeout(() => { fixMap(); place(); }, 60); return; }
+    clearTimeout(slideT); slideTok++; app.querySelectorAll('.ghostbox').forEach(g => g.remove()); panelEl.classList.remove('slide-out', 'slide-in'); app.classList.remove('boxin');
+    document.body.classList.add('psl');
+    const fin = () => { slideT = setTimeout(() => document.body.classList.remove('psl'), 450); };
+    if (closing) {                       // la mappa si allarga subito (ferma), la spalla esce a sinistra e sotto sale il box col logo
+      const g = makeGhost(panelEl); g.classList.add('gh-in');
+      keepMap(() => app.classList.add('sliding')); place();
+      void panelEl.offsetWidth; panelEl.classList.add('slide-out');
+      whenDone(panelEl, 'transitionend', () => {   // scambio senza stacco: il box vero prende il posto della copia
+        app.classList.add('nopanel'); app.classList.remove('sliding'); label(); panelEl.classList.remove('slide-out'); g.remove(); fin();
+      }, 1500);
+    } else {                             // il box resta sotto (copia) e la spalla esce coprendolo; la mappa si stringe solo alla fine
+      const g = makeGhost(panelEl);
+      app.classList.add('sliding'); app.classList.remove('nopanel'); label();
+      panelEl.classList.add('slide-in');
+      place(panelEl.offsetWidth);        // il riquadro dello slider scorre a destra insieme alla spalla
+      whenDone(panelEl, 'animationend', () => {
+        keepMap(() => app.classList.remove('sliding')); place(); panelEl.classList.remove('slide-in'); g.remove(); fin();
+      }, 1800);
+    }
   };
   // mobile: bottone per portare la mappa a schermo intero (sotto, scorrendo, riappare il contenuto della pagina)
   const mx = $('#mapExpand');
@@ -890,10 +1053,10 @@ function initLayout() {
   setTimeout(() => jb.classList.remove('jenter'), 2500);
   let pos = null, off = null, moving = false, cw = null;
   const rz = document.createElement('div'); rz.className = 'jresize'; rz.title = 'Trascina per allargare o stringere · doppio clic per ripristinare'; jb.appendChild(rz);
-  function place() {
+  function place(sl) {
     const vw = innerWidth, vh = innerHeight;
     if (!pos) {                                   // agganciato alla mappa
-      const sr = stageEl.getBoundingClientRect(), mob = mobile(), pad = mob ? -4 : 12, mg = mob ? 14 : 12;
+      const sr0 = stageEl.getBoundingClientRect(), sr = typeof sl === 'number' ? { left: sl, width: sr0.right - sl, right: sr0.right, top: sr0.top, bottom: sr0.bottom } : sr0, mob = mobile(), pad = mob ? -4 : 12, mg = mob ? 14 : 12;
       jb.style.visibility = (sr.bottom < jb.offsetHeight + 40 || sr.top > vh - 80) ? 'hidden' : '';
       jb.style.width = Math.max(240, cw ? Math.min(cw, sr.width - 2 * mg) : sr.width - 2 * mg) + 'px'; jb.style.left = (sr.left + mg) + 'px'; jb.style.top = 'auto';
       jb.style.bottom = Math.max(mob ? -8 : 4, vh - sr.bottom + pad) + 'px'; return;
@@ -976,7 +1139,9 @@ function resumeFromHold() {
   if (!holding) return; holding = false; hideTip();
   if (state.ep >= CHAPTERS[curCh].b) {
     if (curCh >= CHAPTERS.length - 1) { stopPlay(); lastTrip = null; jTrip.innerHTML = 'Fine del percorso'; return; }
-    select(CHAPTERS[curCh + 1].a, { noScroll: true });  // fine capitolo: il play prosegue nel blocco (slider) successivo
+    const nk = curCh + 1;                  // fine capitolo: copertina, poi il play prosegue nel blocco (slider) successivo
+    showCover(nk, () => select(CHAPTERS[nk].a, { noScroll: true }), () => { if (playing) whenCamIdle(() => { if (!playing || raf) return; lastTs = performance.now(); raf = requestAnimationFrame(frame); }); });
+    return;
   } else select(state.ep + 1, { noScroll: true });          // il pallino riparte quando la mappa si è spostata
   whenCamIdle(() => { if (!playing || raf) return; lastTs = performance.now(); raf = requestAnimationFrame(frame); });
 }
@@ -988,7 +1153,7 @@ function startPlay() {
   lastTs = performance.now(); raf = requestAnimationFrame(frame);
 }
 function stopPlay() {
-  playing = false; speedIdx = 0; jPlay.dataset.spd = '';
+  cancelCover(); playing = false; speedIdx = 0; jPlay.dataset.spd = '';
   if (holding) { holding = false; clearTimeout(holdTimer); hideTip(); }
   if (raf) { cancelAnimationFrame(raf); raf = null; }
   jPlay.textContent = '▶'; jPlay.classList.remove('playing'); jPlay.setAttribute('aria-label', 'Avvia il percorso');
@@ -1017,15 +1182,19 @@ async function start() {
         scrollwheel: true, isFractionalZoomEnabled: true, streetViewControl: false, fullscreenControl: false, clickableIcons: false, styles: PLAIN });
       G.event.addListenerOnce(map, 'tilesloaded', () => {});
       buildMap(); initLayers();   // zoom con rotella/pizzico: gestito da Google (animato e fluido); initSmoothWheel() resta disponibile ma non è usata
-      gmapEl.addEventListener('pointerdown', () => { camStop(); camDone = []; });
+      gmapEl.addEventListener('pointerdown', () => { if (playing) { stopPlay(); hideTip(); } camStop(); camDone = []; });   // se sposti la mappa il percorso si ferma e il pulsante torna su ▶
+      gmapEl.addEventListener('wheel', () => { if (playing) { stopPlay(); hideTip(); } }, { passive: true });
     } catch (err) { showNoKey('load'); }
   }
   initLayout();
   const lit = initLiturgy();
   // all'apertura si parte sempre dalla posizione liturgica di oggi (un vecchio #epN nell'indirizzo non conta)
-  try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
-  if (lit && map) lit.go(true);                       // al caricamento: dov'è Gesù in questo momento dell'anno liturgico
+  try { if (location.hash && !/^#back\d+$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+  const back = !!(map && /^#back\d+$/.test(location.hash));   // si torna da una pagina di tappa
+  if (back) restoreBack();
+  else if (lit && map) lit.go(true);                  // al caricamento: dov'è Gesù in questo momento dell'anno liturgico
   else if (map) fitBox([27.2, 30.0, 33.6, 36.4], 0.1);
+  try { if (back) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
 }
 start();
 })();

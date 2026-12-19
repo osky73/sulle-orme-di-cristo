@@ -14,7 +14,7 @@ const WHEN = [
   { d: 'c. 4 a.C.', e: 'infante' },
   { d: 'c. 4 a.C. (alcuni mesi)', e: 'infante' },
   { d: 'dopo la morte di Erode, 4 a.C.', e: 'infante' },
-  { d: 'dal 4 a.C. al 7 d.C.', e: 'da bambino a dodici anni' },
+  { d: 'dal 4 a.C. al 7 d.C.', e: 'fino a dodici anni' },
   { d: 'c. 7-8 d.C., a Pasqua', e: '12 anni' },
   { d: 'c. 28 d.C. (15º anno di Tiberio, Lc 3,1)', e: 'circa 30 anni (Lc 3,23)' },
   { d: 'c. 28 d.C.', e: 'circa 30 anni' },
