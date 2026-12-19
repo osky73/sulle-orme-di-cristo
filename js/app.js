@@ -1145,14 +1145,24 @@ function resumeFromHold() {
   } else select(state.ep + 1, { noScroll: true });          // il pallino riparte quando la mappa si è spostata
   whenCamIdle(() => { if (!playing || raf) return; lastTs = performance.now(); raf = requestAnimationFrame(frame); });
 }
+let pausedAt = null, firstPlay = true, loadCoverEp = null;
 function startPlay() {
   holding = false; playing = true;
   if (state.ep == null || chapOf[state.ep] !== curCh) select(CHAPTERS[curCh].a, { noScroll: true });
   else if (state.f >= 1) select(state.ep >= CHAPTERS[curCh].b ? CHAPTERS[curCh < CHAPTERS.length - 1 ? curCh + 1 : curCh].a : state.ep + 1, { noScroll: true });  // a fine capitolo il play passa al successivo (dopo l'ultimo ricomincia da capo)
   jPlay.textContent = '❚❚'; jPlay.classList.add('playing'); jPlay.setAttribute('aria-label', 'Ferma il percorso');
+  const k = chapOf[state.ep];
+  const resumed = pausedAt && pausedAt.ep === state.ep && Math.abs(pausedAt.f - state.f) < 0.001;   // ripresa dopo una pausa: niente copertina
+  const seenAtLoad = loadCoverEp === state.ep; loadCoverEp = null;      // la copertina si è già vista all'apertura: non si ripete subito
+  const first = firstPlay && !seenAtLoad; firstPlay = false;      // primo play dopo l'apertura del sito: copertina del blocco in cui si trova lo slider (secondo la data liturgica)
+  if (!resumed && !seenAtLoad && (first || state.ep === CHAPTERS[k].a)) {    // oppure il play parte dalla prima tappa di un blocco: prima la copertina, poi il percorso
+    showCover(k, null, () => { if (playing) whenCamIdle(() => { if (!playing || raf) return; lastTs = performance.now(); raf = requestAnimationFrame(frame); }); });
+    return;
+  }
   lastTs = performance.now(); raf = requestAnimationFrame(frame);
 }
 function stopPlay() {
+  if (playing) pausedAt = { ep: state.ep, f: state.f };
   cancelCover(); playing = false; speedIdx = 0; jPlay.dataset.spd = '';
   if (holding) { holding = false; clearTimeout(holdTimer); hideTip(); }
   if (raf) { cancelAnimationFrame(raf); raf = null; }
@@ -1195,6 +1205,8 @@ async function start() {
   else if (lit && map) lit.go(true);                  // al caricamento: dov'è Gesù in questo momento dell'anno liturgico
   else if (map) fitBox([27.2, 30.0, 33.6, 36.4], 0.1);
   try { if (back) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+  // primo accesso al sito: copertina del blocco in cui si posiziona lo slider (anche se la liturgia lo porta avanti); si chiude da sola e il percorso non parte
+  if (!back && map && state.ep != null) { loadCoverEp = state.ep; showCover(chapOf[state.ep]); }
 }
 start();
 })();
