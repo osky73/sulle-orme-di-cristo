@@ -1,0 +1,115 @@
+/* Pagina di una tappa */
+.tpage{height:auto;min-height:100%}
+.tbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tbar .back{display:inline-flex;align-items:center;gap:8px;padding:6px 2px;background:none;color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;line-height:1}
+.tbar .back:hover{text-decoration:underline}
+.tbar .back:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tbar .mapic{flex:none}
+.tsite{font:600 18px var(--font-d);color:var(--muted)}
+.tpage main{max-width:760px;margin:0 auto;padding:18px 14px 48px}
+.tpage .card{margin:0;padding:0;overflow:hidden;border-left:1px solid var(--line)}
+.phband{background:var(--c,var(--ink));color:#fff;padding:12px 20px;font:600 19px/1.15 var(--font-d);letter-spacing:.01em}
+.pbody{padding:18px 22px 22px}
+.tpage .card h1{font:600 36px/1.08 var(--font-d);margin:8px 0 2px}
+.tpage .card h2{margin:18px 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:7px}
+.tpage .card h2::before{content:"";width:9px;height:9px;background:var(--can);border-radius:50%}
+.tpage .card h2.apo::before{background:var(--apo);border-radius:0;transform:rotate(45deg);width:8px;height:8px}
+.tpage .card p{font-size:16px;line-height:1.6}
+.kicker .no{box-sizing:border-box;line-height:1;padding:1px 0 0;font-variant-numeric:tabular-nums;min-width:24px}
+.when{margin:0 0 10px;font-size:13px!important;background:color-mix(in srgb,var(--c,var(--muted)) 12%,transparent);border-radius:6px;padding:6px 10px}.when b{color:var(--c,var(--ink))}
+.tripsum{font-size:13px!important;margin:0 0 10px}
+.where{font-size:13px!important}
+.gal{background:#1b1610;color:#eadfc8}
+.gimg{position:relative;display:grid;place-items:center;min-height:120px;max-height:420px;overflow:hidden}
+.gimg img{display:block;width:100%;max-height:420px;object-fit:contain}
+.gn{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:48px;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:28px;cursor:pointer;line-height:1;padding:0 0 4px}
+.gn:hover{background:rgba(0,0,0,.75)}.gp{left:0;border-radius:0 8px 8px 0}.gx{right:0;border-radius:8px 0 0 8px}
+.gc{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:999px;padding:1px 8px}
+.gcap{margin:0!important;padding:8px 14px 10px;font-size:12px!important;line-height:1.4!important;color:#d8ccb2}
+.gcap a,.gmsg a{color:#f0c987}.gcap b{color:#fff;font-weight:600}
+.gmsg{margin:0!important;padding:26px 16px;font-size:13px!important;color:#d8ccb2;text-align:center}
+.gk{display:inline-block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;background:#f0c987;color:#1b1610;border-radius:4px;padding:0 6px;margin-right:4px}
+.names{width:100%;border-collapse:collapse;font-size:13px;margin-top:2px}
+.names th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:2px 0 4px}
+.names td{padding:4px 8px 4px 0;border-top:1px solid var(--line);vertical-align:top}
+.names td:first-child{font:italic 600 15px var(--font-d)}
+.names td:last-child{color:var(--muted)}
+a.chip{color:inherit;text-decoration:none}
+.chip.oth{cursor:pointer}.chip.oth:hover{border-color:var(--ink)}
+.nav{align-items:center;margin-top:22px}
+a.btn,span.btn{display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:inherit}
+.btn[aria-disabled="true"]{opacity:.4;pointer-events:none}
+a.btn.pri{color:var(--panel)}
+@media (max-width:560px){.tpage .card h1{font-size:30px}.pbody{padding:16px 16px 20px}.tsite{display:none}.nav .sp{display:none}}
+
+/* precedente / successiva: fuori e sotto al box, una a sinistra e una a destra */
+.pnav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+
+/* precedente / successiva: solo testo, senza riquadro */
+.pnav .btn,.pnav a.btn.pri,.pnav span.btn{background:none!important;border:0!important;box-shadow:none!important;padding:6px 2px!important;border-radius:0!important;color:var(--ink)!important;font-weight:600;font-size:15px}
+.pnav a.btn:hover{text-decoration:underline}
+.pnav .ar{font-size:26px;line-height:1;font-weight:700;display:inline-block;position:relative;top:-1px}
+.pnav .btn{gap:8px}
+/* frecce mai sottolineate: la sottolineatura (se c'è) sta solo sul testo */
+.pnav a.btn,.pnav a.btn:hover{text-decoration:none!important}
+.pnav .ar{text-decoration:none!important}
+/* titolo del sito allineato al bordo sinistro della scheda (schermi larghi) */
+@media (min-width:1100px){
+.tbar{position:sticky}
+.tbar .tsite{position:absolute;left:calc(50% - 366px);top:50%;transform:translateY(-50%)}
+}
+/* data accanto al luogo, sulla stessa riga */
+.where .when{display:inline;margin:0;padding:0;background:none;border-radius:0;font-size:inherit!important;color:inherit}
+/* titoli di sezione più leggibili e sezioni più spaziate */
+.tpage .card h2{margin:36px 0 12px!important;font-family:var(--font-u)!important;font-size:14px!important;font-weight:700!important;letter-spacing:.1em!important;color:var(--ink)!important;gap:10px!important;line-height:1.3}
+.tpage .card h2::before{width:11px!important;height:11px!important}
+.tpage .card h2.apo::before{width:10px!important;height:10px!important}
+.tpage .card .pbody>h2:first-of-type{margin-top:28px!important}
+/* link di navigazione più discreti */
+.tbar .back{font-weight:500!important;font-size:14px!important;color:var(--muted)!important}
+.tbar .back:hover{color:var(--ink)!important}
+.pnav .btn,.pnav a{font-weight:500!important;font-size:14px!important;color:var(--muted)!important}
+.pnav .btn:hover,.pnav a:hover{color:var(--ink)!important}
+.pnav .ar{font-size:20px!important;font-weight:400!important}
+/* niente bandina in testa: barra trasparente, senza bordo, non fissa */
+.tbar,.tpage .tbar{position:static!important;background:transparent!important;border:0!important;box-shadow:none!important}
+@media (min-width:1100px){.tbar .tsite{top:50%}.tbar{position:relative!important}}
+/* mobile: [icona mappa] | Titolo del sito */
+@media (max-width:700px){
+.tbar{justify-content:flex-start!important;gap:12px!important}
+.tbar .back span{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tbar .back{padding:6px 2px!important}
+.tbar .mapic{width:22px;height:22px}
+.tbar .tsite{display:block!important;position:static!important;transform:none!important;font-size:17px;padding-left:12px;border-left:1px solid var(--line);line-height:22px}
+}
+/* titolo del sito più grande e leggibile */
+.tbar .tsite{font-size:24px!important;font-weight:700!important;color:var(--ink)!important;line-height:1.1}
+@media (max-width:700px){.tbar .tsite{font-size:23px!important;line-height:26px!important}.tbar .mapic{width:24px;height:24px}}
+@media (max-width:700px){.tbar .tsite{border-left:0!important;padding-left:0!important}}
+/* icona mappa dentro un pallino scuro */
+.tbar .mapic,.tbar .mapic{box-sizing:border-box!important;width:34px!important;height:34px!important;padding:8px!important;border-radius:50%;background:var(--ink)!important;color:#fff!important;flex:none}
+.tbar .back:hover .mapic{background:#000!important}
+.tbar .back{color:var(--muted)}
+a.tsite,a.tsite:hover{text-decoration:none!important}
+/* freccetta < a sinistra del pallino */
+.tbar .back::before{content:"";flex:none;width:9px;height:9px;border-left:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);margin-right:4px;margin-left:3px}
+.tbar .back::before{width:6px!important;height:6px!important;border-left-width:2px!important;border-bottom-width:2px!important;margin:0 -2px 0 2px!important}
+.tbar .back{gap:6px!important}
+/* barra relativa: il titolo si posiziona rispetto ad essa */
+.tpage .tbar{position:relative!important;min-height:56px}
+@media (min-width:1100px){.tpage .tbar .tsite{display:block!important;position:absolute!important;left:calc(50% - 366px)!important;top:50%!important;transform:translateY(-50%)!important;white-space:nowrap}}
+/* numero centrato nel pallino */
+.kicker .no{display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;min-width:26px!important;height:26px!important;padding:0 7px!important;line-height:1!important;letter-spacing:0!important;font-variant-numeric:proportional-nums!important;font-feature-settings:"tnum" 0}
+/* "Altri fatti": pillole scure come nella home */
+.opills{display:flex;flex-wrap:wrap;gap:8px 7px;margin:4px 0 6px}
+.opill{--pill:color-mix(in srgb,var(--c) 62%,#1c1914);box-sizing:border-box;display:inline-flex;align-items:center;gap:10px;height:38px;padding:0 18px 0 8px;border-radius:999px;background:var(--pill);color:#fff!important;text-decoration:none!important;transition:background .15s;max-width:100%}
+.opill:hover{background:var(--c)}
+.opill:hover .no{color:var(--c)}
+.opill:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.opill .no{flex:none;box-sizing:border-box;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--pill);display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;line-height:1}
+.opill .tt{font-size:13px;font-weight:600;line-height:1.2;color:#fff}
+/* barra uguale su tutti gli schermi: < (icona mappa) Titolo del sito */
+.tpage .tbar{justify-content:flex-start!important;gap:12px!important;min-height:0!important;padding:10px 16px 0!important}
+.tpage .tbar .back span{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tpage .tbar .tsite{display:block!important;position:static!important;transform:none!important;left:auto!important;top:auto!important;border-left:0!important;padding-left:0!important;font-size:23px!important;line-height:34px!important}
+.tpage main{padding-top:6px!important}

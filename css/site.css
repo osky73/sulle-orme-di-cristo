@@ -447,3 +447,190 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 /* numerini nei cerchietti: centrati otticamente */
 .it .no,.kicker .no{box-sizing:border-box;line-height:1;padding-top:1px;font-variant-numeric:tabular-nums}
 .kicker .no{padding-left:0;padding-right:0;min-width:24px}
+/* fascia colorata in testa alla scheda con il titolo del blocco */
+.phband{background:var(--c,var(--ink));color:#fff;padding:12px 64px 12px 20px;font:600 19px/1.15 var(--font-d,'Cormorant Garamond',Georgia,serif);letter-spacing:.01em}
+.pop-card{border-left:1px solid var(--line)}
+@media (min-width:861px){.phband{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}.phband:active{cursor:grabbing}}
+.gal{border-radius:0}
+/* mobile: più aria sopra e sotto la scheda */
+@media (max-width:860px){.pop{padding:calc(44px + env(safe-area-inset-top,0px)) 20px calc(44px + env(safe-area-inset-bottom,0px))!important}}
+/* maniglia di ridimensionamento (solo desktop) */
+.rzh{display:none}
+@media (min-width:861px){.rzh{display:block;position:sticky;bottom:0;margin-right:auto;width:22px;height:22px;margin-top:-22px;cursor:nesw-resize;z-index:4;touch-action:none;background:linear-gradient(225deg,transparent 0 48%,rgba(60,45,30,.55) 48% 56%,transparent 56% 66%,rgba(60,45,30,.55) 66% 74%,transparent 74% 84%,rgba(60,45,30,.55) 84% 92%,transparent 92%)}.pop-card{flex:none}}
+
+/* elenco tappe a blocchi apribili (toggle) */
+.phg{margin:0}
+.phg>summary.ph-head{list-style:none;cursor:pointer;user-select:none;-webkit-user-select:none;margin:6px 4px 2px;padding:10px 10px;border-radius:8px}
+.phg>summary.ph-head::-webkit-details-marker{display:none}
+.phg>summary.ph-head:hover{background:color-mix(in srgb,var(--c) 8%,transparent)}
+.phg>summary.ph-head:focus-visible{outline:2px solid var(--c);outline-offset:1px}
+.ph-head .chev{flex:none;width:9px;height:9px;border-right:2px solid var(--c);border-bottom:2px solid var(--c);transform:rotate(-45deg);transition:transform .18s;margin:0 4px 0 2px}
+.phg[open]>summary .chev{transform:rotate(45deg)}
+.ph-head .phn{font:500 12px var(--font,system-ui,sans-serif);color:var(--muted);white-space:nowrap}
+.ph-head .pht{white-space:nowrap}
+.phb{padding-bottom:6px}
+@media (prefers-reduced-motion:reduce){.ph-head .chev{transition:none}}
+
+/* tappe come pillole scure: numerino + etichetta principale */
+.phb{display:flex;flex-direction:column;gap:6px;padding:4px 6px 10px}
+.phb .it{--pill:color-mix(in srgb,var(--c) 62%,#1c1914);align-items:center;gap:10px;width:100%;border-radius:999px;padding:5px 16px 5px 6px;background:var(--pill);color:#fff;transition:background .15s,transform .15s}
+.phb .it:hover{background:color-mix(in srgb,var(--c) 75%,#1c1914)}
+.phb .it .no{width:26px;height:26px;margin:0;background:#fff;color:var(--pill);border:0;font-weight:700}
+.phb .it .tt{font-size:14.5px;font-weight:600;line-height:1.2;color:#fff}
+.phb .it small{display:none}
+.phb .it .ab{margin-top:0;color:#fff;border-color:rgba(255,255,255,.55)}
+.phb .it[aria-current="true"]{background:var(--c);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c)}
+.phb .it[aria-current="true"] .no{background:#fff;color:var(--c)}
+.phb .it:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+
+/* pillole compatte, una accanto all'altra */
+.phb{flex-direction:row;flex-wrap:wrap;gap:8px 7px;padding:6px 6px 12px}
+.phb .it{width:auto;max-width:100%;gap:9px;padding:7px 18px 7px 7px;flex:none}
+.phb .it .no{width:22px;height:22px;font-size:11.5px}
+.phb .it .tt{font-size:12.5px;font-weight:600;line-height:1.15}
+.phb .it .ab{font-size:9px;padding:0 4px;margin-left:2px}
+.phb .it[aria-current="true"]{box-shadow:0 0 0 1.5px #fff,0 0 0 3px var(--c)}
+
+/* link Fonti e Mappe sotto l'elenco */
+.ftlinks{display:flex;gap:18px;margin:6px 14px 4px;padding-top:12px;border-top:1px solid var(--line)}
+.ftlinks button{background:none;border:0;padding:2px 0;font:500 14px var(--font,system-ui,sans-serif);color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);cursor:pointer}
+.ftlinks button:hover,.ftlinks button[aria-expanded="true"]{text-decoration-color:var(--ink);font-weight:600}
+.ftsec{margin:6px 14px 10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--relief) 14%,transparent);font-size:13px;line-height:1.45}
+.ftsec h2{font:600 18px var(--font-d,'Cormorant Garamond',Georgia,serif);margin:0 0 6px}
+.ftsec ul{margin:0;padding-left:18px}
+.ftsec li{margin:3px 0}
+
+.ftlinks a{font:500 14px var(--font,system-ui,sans-serif);color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.ftlinks a:hover{text-decoration-color:var(--ink)}
+
+/* mobile, mappa espansa: i link Fonti e Mappe seguono l'elenco, prima delle note */
+@media (max-width:860px){.app.mapfull .ftlinks{order:5}.app.mapfull .foot{order:6}}
+
+/* Fonti e Mappe come pillole */
+.ftlinks{gap:5px;margin:6px 6px 4px;padding:12px 6px 0;flex-wrap:wrap}
+.ftlinks a{display:inline-flex;align-items:center;padding:5px 14px;border-radius:999px;background:color-mix(in srgb,var(--ink) 88%,#1c1914);color:#fff;font:600 12.5px/1.15 var(--font,system-ui,sans-serif);text-decoration:none}
+.ftlinks a:hover{background:var(--ink)}
+.ftlinks a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.ftlinks{border-top:0;padding-top:8px}
+
+.ftlinks{align-items:center}
+.ftlead{font:500 13px var(--font,system-ui,sans-serif);color:var(--muted);margin-right:3px}
+
+.ftlinks a{padding:4px 14px 6px;line-height:1}
+
+.ftlinks{gap:8px}
+.ftlinks a{font-size:15px;padding:7px 22px 9px}
+.ftlead{font-size:14px}
+
+.ftlinks a{padding:8px 22px 8px}
+
+/* pillole uniformi: stessa altezza, stesso margine interno, stesso numerino */
+.phb .it{box-sizing:border-box!important;height:38px!important;min-height:38px!important;padding:0 18px 0 8px!important;gap:10px!important;display:inline-flex!important;align-items:center!important;overflow:visible!important}
+.phb .it .no{flex:none!important;box-sizing:border-box!important;width:22px!important;height:22px!important;min-width:22px!important;margin:0!important;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;line-height:1!important;font-size:11.5px!important}
+.phb .it .tt{flex:0 1 auto;margin:0!important;padding:0!important;font-size:13px!important;line-height:1.2!important;white-space:normal}
+
+/* riquadro al passaggio del mouse: segue la forma del quadro, sfuma in chiusura, ha il suo "Scopri di più" */
+.tip{width:auto!important;min-width:200px;max-width:320px;pointer-events:auto!important;transition:opacity .45s ease}
+.tip.out{opacity:0}
+.tip img{width:auto!important;height:auto!important;max-width:320px;max-height:280px;margin:0 auto;object-fit:contain!important}
+.tip .tc{padding:8px 12px 10px}
+.tip .more{justify-self:start;margin-top:8px;border:0;border-radius:999px;background:color-mix(in srgb,var(--ink) 88%,#1c1914);color:#fff;font:600 13px/1 system-ui,sans-serif;padding:8px 16px;cursor:pointer}
+.tip .more:hover{background:var(--c,#000)}
+
+/* il pulsante schermo intero non copre più i selettori: la barra strumenti gli lascia posto a destra */
+@media (max-width:860px){.maptools{right:56px!important}}
+
+/* un solo attivatore: Kent 1912 */
+.maptools .lyKent{display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.maptools .lyKent input{margin:0;accent-color:var(--ink,#3a2a1e);width:15px;height:15px}
+
+/* pillola della tappa corrente: niente bordino, solo il colore pieno del capitolo */
+.phb .it[aria-current="true"]{box-shadow:none!important}
+
+/* riquadro: titolo e artista sopra il quadro, in piccolo */
+.tip .tim{position:relative;line-height:0}
+.tip .tim img{display:block}
+.tip .cap{position:absolute;left:0;right:0;bottom:0;padding:22px 9px 6px;line-height:1.2;color:#fff;background:linear-gradient(to top,rgba(0,0,0,.78),rgba(0,0,0,.45) 55%,transparent);display:grid;gap:0;pointer-events:none}
+.tip .cap b{font:600 12px/1.2 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.tip .cap span{font-size:10.5px;color:rgba(255,255,255,.85)}
+.tip .tim+.tc{padding:7px 10px 9px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tip .tim+.tc .more{margin-top:0}
+
+/* numero della tappa nel riquadro */
+.tip .tno{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;background:#fff;color:#2a2118;font:700 12px/24px system-ui,sans-serif;text-align:center;font-style:normal;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.tip .tc>.tno{position:static;margin-bottom:4px}
+
+/* schedina: numero accanto a titolo e artista, freccina in basso a destra, tutta cliccabile */
+.tip{cursor:pointer}
+.tip .cap{display:flex!important;align-items:flex-end;gap:8px;padding:24px 8px 7px}
+.tip .cap .ct{display:grid;flex:1;min-width:0}
+.tip .tno,.tip .tc>.tno{position:static!important;flex:none;width:22px;height:22px;margin:0!important;line-height:22px!important;font-size:11.5px!important}
+.tip .go{flex:none;font-style:normal;color:#fff;font:600 17px/1 system-ui,sans-serif;align-self:flex-end;padding:0 1px 1px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.tip .tc{display:flex!important;align-items:center;gap:8px;padding:9px 10px!important}
+.tip .tc .ct{display:grid;flex:1;min-width:0}
+.tip .tc .go{color:var(--ink);text-shadow:none}
+.tip .tc>.tno{background:var(--ink);color:#fff;box-shadow:none}
+.tip:hover .go{transform:translateX(2px)}
+.tip .go{transition:transform .15s}
+
+/* hover delle pillole: stesso colore della pillola attiva */
+.phb .it:hover{background:var(--c)!important}
+.phb .it:hover .no{color:var(--c)!important}
+
+/* Copertina di capitolo + filetto di chiusura automatica */
+#cover{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#14100c;color:#fff;overflow:hidden;opacity:1;transition:opacity .5s ease;cursor:pointer}
+#cover[hidden]{display:none}
+#cover.out{opacity:0;pointer-events:none}
+#cover .cv-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);animation:cvzoom 8s ease-out forwards}
+@keyframes cvzoom{to{transform:scale(1.16)}}
+#cover .cv-sh{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(10,7,4,.5),rgba(10,7,4,.78))}
+#cover .cv-t{position:relative;text-align:center;padding:0 8%;max-width:960px}
+#cover .cv-t small{display:block;font:600 12px/1 system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.85;margin-bottom:14px}
+#cover .cv-t h2{margin:0;font:600 clamp(28px,5.2vw,58px)/1.1 var(--font-d,Georgia,serif);text-shadow:0 2px 18px rgba(0,0,0,.6)}
+#cover .cv-cr{position:absolute;left:14px;bottom:16px;max-width:70%;font:500 11px/1.3 system-ui,sans-serif;opacity:.75}
+#cover .cv-bar{position:absolute;left:0;right:0;top:0;height:4px;background:rgba(255,255,255,.18)}
+#cover .cv-bar b{display:block;height:100%;background:#fff;transform-origin:left;animation:cvbar 3s linear forwards}
+@keyframes cvbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.tip .tbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(0,0,0,.15);opacity:0;pointer-events:none;transition:opacity .15s}
+.tip .tbar b{display:block;height:100%;background:var(--c,#fff);transform-origin:left}
+.tip.closing .tbar{opacity:1}
+.tip.closing .tbar b{animation:cvbar var(--dur,1s) linear forwards}
+
+/* tolti dal pannello: interruttore apocrifi (restano sempre visibili) e link Fonti/Mappe */
+.filters{display:none!important}
+.app.nopanel #ftlinks{display:none!important}   /* Fonti e Mappe: nella spalla aperta, non nel box a spalla chiusa */
+
+/* spalla: stessa larghezza del box chiuso, uscita e rientro morbidi (solo desktop) */
+@media (min-width:861px){
+  .app.nopanel .panel{width:386px!important}
+  .app:not(.nopanel) .panel.slide-out{transform:translateX(-112%);transition:transform .43s cubic-bezier(.5,0,.8,.5);box-shadow:6px 0 22px rgba(0,0,0,.18)}
+  .app .panel.slide-in{position:relative;z-index:9;animation:panin .55s cubic-bezier(.2,.8,.2,1) both;box-shadow:6px 0 22px rgba(0,0,0,.18)}
+  @keyframes panin{from{transform:translateX(-112%)}to{transform:none}}
+  .app.boxin .panel{animation:boxin .38s ease both}
+  @keyframes boxin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+  .ghostbox{position:absolute!important;top:12px;left:12px;width:386px;max-height:none;overflow:visible!important;z-index:7;pointer-events:none;background:var(--panel);border:1px solid var(--line)!important;border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.22);padding:0 0 18px!important}
+  .ghostbox .filters,.ghostbox .ftlinks{display:none!important}
+  .ghostbox .masthead{padding:20px 24px 6px}
+  .ghostbox .masthead h1{font-size:30px}
+  .ghostbox .lede{margin:4px 0 10px;font-size:13px}
+  .ghostbox #lit{margin:6px 18px 0}
+}
+
+/* modalità scorrimento: la mappa sta a tutta larghezza e la spalla le scorre sopra */
+@media (min-width:861px){
+  .app.sliding{grid-template-columns:1fr!important}
+  .app.sliding .panel:not(.ghostbox){position:absolute!important;left:0;top:0;bottom:0;width:410px;max-height:none;z-index:9}
+  body.psl .journey{transition:left .45s cubic-bezier(.45,0,.2,1),width .45s cubic-bezier(.45,0,.2,1)}
+  .app .panel.slide-in{position:absolute!important}
+}
+
+/* Kent 1912: stessa veste degli altri riquadri (Tempo di Gesù, Mappa/Satellite) */
+.maptools .lyKent{gap:8px;padding:6px 11px;font-size:12.5px;line-height:normal;color:var(--ink);font-weight:400;background:color-mix(in srgb,var(--panel) 95%,transparent);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+.maptools .lyKent input{accent-color:var(--apo);width:16px;height:16px}
+@media (max-width:860px){.maptools .lyKent{font-size:11.5px;padding:5px 9px;gap:6px;min-height:29px;box-sizing:border-box}}
+
+@media (min-width:861px){
+  .ghostbox.gh-in{animation:ghin .3s ease .12s both}
+  @keyframes ghin{from{opacity:0}to{opacity:1}}
+}
