@@ -47,6 +47,11 @@
       <label class="toggle"><input type="checkbox" id="apoToggle" checked> Mostra apocrifi e tradizioni</label>
     </div>
     <nav class="list" id="list" aria-label="Tappe del viaggio"></nav>
+    <div class="ftlinks" id="ftlinks">
+      <span class="ftlead">Per saperne di più:</span>
+      <a href="fonti.html">Fonti</a>
+      <a href="mappe.html">Mappe</a>
+    </div>
     <footer class="foot">
       <p>Le posizioni sono approssimate e molte identificazioni sono tradizionali. La numerazione dei capitoli degli apocrifi cambia da un’edizione all’altra.</p>
     </footer>
@@ -75,15 +80,8 @@
       <label class="toggle"><input type="radio" name="mapType" value="terrain" checked> Mappa</label>
       <label class="toggle"><input type="radio" name="mapType" value="sat"> Satellite</label>
     </div>
-    <details class="legend lyMenu" id="lyMenu">
-      <summary>Livelli</summary>
-      <ul>
-        <li><label class="toggle"><input type="checkbox" id="lyRoads" checked> Strade romane (Itiner-e)</label></li>
-        <li><label class="toggle"><input type="checkbox" id="lyKentR"> Territori (Kent 1912)</label></li>
-        <li><label class="toggle"><input type="checkbox" id="lyDare" checked> Luoghi antichi (Pleiades/DARE)</label></li>
-        <li class="lyCred">Fonti: Itiner-e (De Soto et al. 2025) · Kent 1912, Library of Congress (territori ridisegnati da noi sulla carta) · nomi dei luoghi antichi: Pleiades (CC BY), base del Digital Atlas of the Roman Empire (DARE)</li>
-      </ul>
-    </details>
+    <label class="legend lyKent" id="lyMenu" title="Territori della mappa di Kent, 1912 (Library of Congress), ridisegnati da noi. Strade romane: Itiner-e (De Soto et al. 2025). Luoghi antichi: Pleiades / DARE (CC BY)."><input type="checkbox" id="lyKentR"> Kent 1912</label>
+    <input type="checkbox" id="lyRoads" checked hidden><input type="checkbox" id="lyDare" checked hidden>
     </div>
     <button type="button" class="mapexpand" id="mapExpand">▼</button>
     <button type="button" class="fsbtn" id="fsBtn" aria-label="Schermo intero" title="Schermo intero"></button>
@@ -122,6 +120,7 @@
 <script src="js/times.js"></script>
 <script src="js/moves.js"></script>
 <script src="js/art.js"></script>
+<script src="js/pages.js"></script>
 <script src="js/liturgia.js"></script>
 <script src="js/itinere.js"></script>
 <script src="js/kent.js"></script>
