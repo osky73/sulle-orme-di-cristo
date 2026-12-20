@@ -156,7 +156,7 @@ function applySelection() {
   }
 }
 let followOn = false;
-const FOLLOW_Z = 11.5;   // negli spostamenti ampi la mappa non si allontana oltre questo zoom: poi segue il pallino
+const FOLLOW_Z = 11.5, SHORT_Z = 13.5;   // negli spostamenti ampi la mappa non si allontana oltre questo zoom: poi segue il pallino
 function fitBox(b, minSpan, opts) {
   if (!map) return;
   let [a0, o0, a1, o1] = b; const cy = (a0 + a1) / 2, cx = (o0 + o1) / 2;
@@ -170,9 +170,16 @@ function fitBox(b, minSpan, opts) {
   const z = Math.max(5, Math.min(17, Math.floor(Math.min(zx, zy) + 1e-6)));
   const cw = [(p0[0] + p1[0]) / 2 * 2 ** z - (pad.left - pad.right) / 2, (p0[1] + p1[1]) / 2 * 2 ** z - (pad.top - pad.bottom) / 2];
   followOn = false;
-  if (opts && opts.follow && z < FOLLOW_Z) {
-    followOn = true; const zf = fracOK() ? FOLLOW_Z : Math.ceil(FOLLOW_Z);
-    glide({ lat: opts.follow[0], lng: opts.follow[1] }, zf); return;
+  if (opts && opts.follow) {
+    if (z < FOLLOW_Z) {   // spostamento ampio: zoom 11,5 e la mappa segue il pallino
+      followOn = true; const zf = fracOK() ? FOLLOW_Z : Math.ceil(FOLLOW_Z);
+      glide({ lat: opts.follow[0], lng: opts.follow[1] }, zf); return;
+    }
+    {   // spostamento breve: zoom 13,5 (13 se la mappa non ammette mezzi livelli) sul tratto, la mappa resta ferma
+      const zs = fracOK() ? SHORT_Z : Math.floor(SHORT_Z);
+      const cs = [(p0[0] + p1[0]) / 2 * 2 ** zs - (pad.left - pad.right) / 2, (p0[1] + p1[1]) / 2 * 2 ** zs - (pad.top - pad.bottom) / 2];
+      glide(latLngOf(cs, zs), zs); return;
+    }
   }
   glide(latLngOf(cw, z), z);
 }
@@ -271,7 +278,7 @@ function epBox(ep) {
 }
 function fly(ep) {
   let follow = null;
-  if (state.ep != null) { const T = trip(state.ep); if (T.T > 0 && T.actors[0] && T.actors[0].hours > 0) follow = posAt(T.actors[0], state.f * T.T).ll; }
+  if (state.ep != null && !ep.st.every(id => id.startsWith('j-'))) { const T = trip(state.ep); if (T.T > 0 && T.actors[0] && T.actors[0].hours > 0) follow = posAt(T.actors[0], state.f * T.T).ll; }
   fitBox(epBox(ep), ep.st.every(id => id.startsWith('j-')) ? 0.012 : 0.08, follow ? { follow } : null);
 }
 
@@ -1116,7 +1123,7 @@ function initLayout() {
   const tEnd = e => { if (tId == null || !tFind(e)) return; tId = null; moving = false; jb.classList.remove('moving'); };
   jb.addEventListener('touchend', tEnd); jb.addEventListener('touchcancel', tEnd);
   jb.addEventListener('dblclick', e => { if (e.target.closest && e.target.closest('button,input,a,#jPhases span')) return; pos = null; place(); });   // torna agganciato alla mappa
-  window.addEventListener('resize', () => { place(); label(); mxLabel(); if (map) map.setOptions({ gestureHandling: mobile() ? 'cooperative' : 'greedy', cameraControl: !mobile(), zoomControl: mobile() }); });
+  window.addEventListener('resize', () => { place(); label(); mxLabel(); if (map) map.setOptions({ gestureHandling: mobile() ? 'cooperative' : 'greedy', cameraControl: false, zoomControl: false }); });
   window.addEventListener('scroll', () => { if (!pos) place(); }, { passive: true });
   if (window.ResizeObserver) { new ResizeObserver(place).observe(stageEl); new ResizeObserver(place).observe(jb); }
   place();
@@ -1133,8 +1140,9 @@ function syncJourney() {
   jPhases.querySelectorAll('span').forEach(el => el.classList.toggle('on', +el.dataset.i === i));
   setupDots(i); updateDots();
 }
-/* Animazione: 1 secondo = 1 giorno di cammino (8 ore, ≈ 30 km a piedi); i tratti brevi sono rallentati per vederli */
-function epSeconds(i) { const T = trip(i).T; return Math.max(T > 0 ? 5 : 3, T / DAY_H) / SPEEDS[speedIdx]; }
+/* Animazione: 3 secondi = 1 giorno di cammino (8 ore, ≈ 30 km a piedi); i tratti brevi sono rallentati per vederli. SLOW = 3 → un terzo della velocità originale */
+const SLOW = 3;
+function epSeconds(i) { const T = trip(i).T; return SLOW * Math.max(T > 0 ? 5 : 3, T / DAY_H) / SPEEDS[speedIdx]; }
 function frame(ts) {
   const dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
   const f = state.f + dt / epSeconds(state.ep);
@@ -1202,13 +1210,10 @@ async function start() {
       G = google.maps;
       map = new G.Map(gmapEl, { center: { lat: 31.0, lng: 33.2 }, zoom: 6, minZoom: 5, mapTypeId: 'terrain', gestureHandling: matchMedia('(max-width:860px)').matches ? 'cooperative' : 'greedy',
         mapTypeControl: false,
-        cameraControl: !matchMedia('(max-width:860px)').matches, zoomControl: matchMedia('(max-width:860px)').matches, zoomControlOptions: { position: G.ControlPosition.RIGHT_CENTER },
+        cameraControl: false, zoomControl: false,
         scrollwheel: true, isFractionalZoomEnabled: true, streetViewControl: false, fullscreenControl: false, clickableIcons: false, styles: PLAIN });
       G.event.addListenerOnce(map, 'tilesloaded', () => {});
       buildMap(); initLayers();
-      { const zb = document.createElement('div'); zb.className = 'zfac'; zb.setAttribute('aria-live', 'off'); gmapEl.parentNode.appendChild(zb);
-        const zu = () => { const z = map.getZoom(); zb.textContent = 'Zoom ' + (Math.round(z * 10) / 10).toString().replace('.', ','); };
-        map.addListener('zoom_changed', zu); zu(); }   // zoom con rotella/pizzico: gestito da Google (animato e fluido); initSmoothWheel() resta disponibile ma non è usata
       gmapEl.addEventListener('pointerdown', () => { followOn = false; if (playing) { stopPlay(); hideTip(); } camStop(); camDone = []; });   // se sposti la mappa il percorso si ferma e il pulsante torna su ▶
       gmapEl.addEventListener('wheel', () => { if (playing) { stopPlay(); hideTip(); } }, { passive: true });
     } catch (err) { showNoKey('load'); }
