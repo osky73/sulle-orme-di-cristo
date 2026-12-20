@@ -155,7 +155,9 @@ function applySelection() {
     $('#hintBtn').onclick = () => setApo(true);
   }
 }
-function fitBox(b, minSpan) {
+let followOn = false;
+const FOLLOW_Z = 11.5;   // negli spostamenti ampi la mappa non si allontana oltre questo zoom: poi segue il pallino
+function fitBox(b, minSpan, opts) {
   if (!map) return;
   let [a0, o0, a1, o1] = b; const cy = (a0 + a1) / 2, cx = (o0 + o1) / 2;
   if (a1 - a0 < minSpan) { a0 = cy - minSpan / 2; a1 = cy + minSpan / 2; }
@@ -167,6 +169,11 @@ function fitBox(b, minSpan) {
   const zx = Math.log2(iw / Math.max(1e-9, p1[0] - p0[0])), zy = Math.log2(ih / Math.max(1e-9, p1[1] - p0[1]));
   const z = Math.max(5, Math.min(17, Math.floor(Math.min(zx, zy) + 1e-6)));
   const cw = [(p0[0] + p1[0]) / 2 * 2 ** z - (pad.left - pad.right) / 2, (p0[1] + p1[1]) / 2 * 2 ** z - (pad.top - pad.bottom) / 2];
+  followOn = false;
+  if (opts && opts.follow && z < FOLLOW_Z) {
+    followOn = true; const zf = fracOK() ? FOLLOW_Z : Math.ceil(FOLLOW_Z);
+    glide({ lat: opts.follow[0], lng: opts.follow[1] }, zf); return;
+  }
   glide(latLngOf(cw, z), z);
 }
 /* ---------- camera morbida ---------- */
@@ -262,7 +269,11 @@ function epBox(ep) {
   const la = pts.map(p => p[0]), lo = pts.map(p => p[1]);
   return [Math.min(...la), Math.min(...lo), Math.max(...la), Math.max(...lo)];
 }
-function fly(ep) { fitBox(epBox(ep), ep.st.every(id => id.startsWith('j-')) ? 0.012 : 0.08); }
+function fly(ep) {
+  let follow = null;
+  if (state.ep != null) { const T = trip(state.ep); if (T.T > 0 && T.actors[0] && T.actors[0].hours > 0) follow = posAt(T.actors[0], state.f * T.T).ll; }
+  fitBox(epBox(ep), ep.st.every(id => id.startsWith('j-')) ? 0.012 : 0.08, follow ? { follow } : null);
+}
 
 /* ---------- selezione ---------- */
 function select(i, opts) {
@@ -795,6 +806,7 @@ function updateDots() {
     }
   });
   const a = trip(state.ep).actors[0], p = posAt(a, t);
+  if (followOn && map && !camAnim && !camBusy && a.hours > 0) camNow({ lat: p.ll[0], lng: p.ll[1] }, map.getZoom());
   let txt;
   if (a.hours <= 0) txt = '';
   else {
@@ -1102,7 +1114,7 @@ function initLayout() {
   const tEnd = e => { if (tId == null || !tFind(e)) return; tId = null; moving = false; jb.classList.remove('moving'); };
   jb.addEventListener('touchend', tEnd); jb.addEventListener('touchcancel', tEnd);
   jb.addEventListener('dblclick', e => { if (e.target.closest && e.target.closest('button,input,a,#jPhases span')) return; pos = null; place(); });   // torna agganciato alla mappa
-  window.addEventListener('resize', () => { place(); label(); mxLabel(); if (map) map.setOptions({ gestureHandling: mobile() ? 'cooperative' : 'greedy', cameraControl: !mobile() }); });
+  window.addEventListener('resize', () => { place(); label(); mxLabel(); if (map) map.setOptions({ gestureHandling: mobile() ? 'cooperative' : 'greedy', cameraControl: !mobile(), zoomControl: mobile() }); });
   window.addEventListener('scroll', () => { if (!pos) place(); }, { passive: true });
   if (window.ResizeObserver) { new ResizeObserver(place).observe(stageEl); new ResizeObserver(place).observe(jb); }
   place();
@@ -1188,11 +1200,14 @@ async function start() {
       G = google.maps;
       map = new G.Map(gmapEl, { center: { lat: 31.0, lng: 33.2 }, zoom: 6, minZoom: 5, mapTypeId: 'terrain', gestureHandling: matchMedia('(max-width:860px)').matches ? 'cooperative' : 'greedy',
         mapTypeControl: false,
-        cameraControl: !matchMedia('(max-width:860px)').matches,
+        cameraControl: !matchMedia('(max-width:860px)').matches, zoomControl: matchMedia('(max-width:860px)').matches, zoomControlOptions: { position: G.ControlPosition.RIGHT_CENTER },
         scrollwheel: true, isFractionalZoomEnabled: true, streetViewControl: false, fullscreenControl: false, clickableIcons: false, styles: PLAIN });
       G.event.addListenerOnce(map, 'tilesloaded', () => {});
-      buildMap(); initLayers();   // zoom con rotella/pizzico: gestito da Google (animato e fluido); initSmoothWheel() resta disponibile ma non è usata
-      gmapEl.addEventListener('pointerdown', () => { if (playing) { stopPlay(); hideTip(); } camStop(); camDone = []; });   // se sposti la mappa il percorso si ferma e il pulsante torna su ▶
+      buildMap(); initLayers();
+      { const zb = document.createElement('div'); zb.className = 'zfac'; zb.setAttribute('aria-live', 'off'); gmapEl.parentNode.appendChild(zb);
+        const zu = () => { const z = map.getZoom(); zb.textContent = 'Zoom ' + (Math.round(z * 10) / 10).toString().replace('.', ','); };
+        map.addListener('zoom_changed', zu); zu(); }   // zoom con rotella/pizzico: gestito da Google (animato e fluido); initSmoothWheel() resta disponibile ma non è usata
+      gmapEl.addEventListener('pointerdown', () => { followOn = false; if (playing) { stopPlay(); hideTip(); } camStop(); camDone = []; });   // se sposti la mappa il percorso si ferma e il pulsante torna su ▶
       gmapEl.addEventListener('wheel', () => { if (playing) { stopPlay(); hideTip(); } }, { passive: true });
     } catch (err) { showNoKey('load'); }
   }
