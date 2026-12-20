@@ -938,20 +938,22 @@ function initLiturgy() {
   // rito predefinito dalla posizione: ambrosiano se sei nell'area dell'arcidiocesi di Milano, altrimenti romano (solo se non hai già scelto)
   (function autoRite() {
     let saved = null; try { saved = localStorage.getItem('gesu-rite'); } catch (_) {}
-    if (saved || !navigator.geolocation) return;
+    if (saved) return;
     const AMBR = [[45.464, 9.19, 27], [45.82, 8.83, 20], [45.85, 9.39, 16], [45.61, 8.85, 13], [45.58, 9.27, 14]];   // Milano, Varese, Lecco, Busto Arsizio, Monza/Brianza (cerchi approssimati, km)
     const km = (a1, o1, a2, o2) => { const R = 6371, rad = Math.PI / 180, dA = (a2 - a1) * rad, dO = (o2 - o1) * rad; const h = Math.sin(dA / 2) ** 2 + Math.cos(a1 * rad) * Math.cos(a2 * rad) * Math.sin(dO / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
-    navigator.geolocation.getCurrentPosition(pos => {
+    // posizione approssimata dalla connessione (server), senza chiedere il GPS al visitatore
+    fetch('/api/loc', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(pos => {
+      if (!pos || typeof pos.lat !== 'number' || typeof pos.lon !== 'number') return;
       let again = null; try { again = localStorage.getItem('gesu-rite'); } catch (_) {}
       if (again) return;
-      const la = pos.coords.latitude, lo = pos.coords.longitude;
+      const la = pos.lat, lo = pos.lon;
       const r = AMBR.some(c => km(la, lo, c[0], c[1]) <= c[2]) ? 'ambrosiano' : 'romano';
       if (r === rite) return;
       const wasToday = state.ep == null || state.ep === todayEp();
       rite = r; box.querySelectorAll('input[name=rite]').forEach(i => { i.checked = i.value === rite; });
       if (wasToday) moveToday();
       sync();
-    }, () => {}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 3600000 });
+    }).catch(() => {});
   })();
   let last = '';
   setInterval(() => { const k = state.ep + ':' + Math.round((state.f || 0) * 20); if (k !== last) { last = k; sync(); } }, 250);
