@@ -634,3 +634,6 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
   .ghostbox.gh-in{animation:ghin .3s ease .12s both}
   @keyframes ghin{from{opacity:0}to{opacity:1}}
 }
+
+.zfac{position:absolute;left:10px;bottom:112px;z-index:5;background:rgba(255,250,240,.92);color:#4a3426;font:600 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none}
+@media(min-width:861px){.zfac{bottom:14px;left:auto;right:64px}}
