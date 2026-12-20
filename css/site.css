@@ -507,7 +507,7 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 @media (max-width:860px){.app.mapfull .ftlinks{order:5}.app.mapfull .foot{order:6}}
 
 /* Fonti e Mappe come pillole */
-.ftlinks{gap:5px;margin:6px 6px 4px;padding:12px 6px 0;flex-wrap:wrap}
+.ftlinks{gap:5px;margin:6px 6px 4px;padding:12px 6px 0 16px;flex-wrap:wrap}
 .ftlinks a{display:inline-flex;align-items:center;padding:5px 14px;border-radius:999px;background:color-mix(in srgb,var(--ink) 88%,#1c1914);color:#fff;font:600 12.5px/1.15 var(--font,system-ui,sans-serif);text-decoration:none}
 .ftlinks a:hover{background:var(--ink)}
 .ftlinks a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
