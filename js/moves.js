@@ -16,8 +16,8 @@ const MOVES = {
   5:  { actors: [{ who: 'I pastori', c: '#5f8a2d', from: 'shepherds', legs: [{ to: 'bethlehem', m: 'walk', hyp: true }] }] },
   6:  { actors: [{ who: 'Maria e Giuseppe', c: '#2f6fa3', legs: [{ r: 'present', m: 'donkey' }] }] },
   7:  { actors: [
-        { who: 'Magi da Persia/Babilonia (ultimo tratto)', c: '#8e44ad', legs: [{ r: 'magi1', m: 'caravan' }] },
-        { who: 'Magi dall’Arabia (ultimo tratto)', c: '#b5651d', legs: [{ r: 'magi2', m: 'caravan' }] }] },
+        { who: 'Melchiorre e Gaspare, da Persia e Babilonia', c: '#8e44ad', legs: [{ r: 'magi1', m: 'caravan' }] },
+        { who: 'Baldassarre, dall’Arabia', c: '#b5651d', legs: [{ r: 'magi2', m: 'caravan' }] }] },
   8:  { actors: [{ who: 'I Magi', c: '#8e44ad', legs: [{ r: 'magi3', m: 'caravan' }, { r: 'magiret', m: 'caravan' }] }] },
   9:  { actors: [{ who: 'Gesù, Maria e Giuseppe', c: '#2f6fa3', legs: [{ r: 'flight', m: 'donkey' }] }] },
   10: { actors: [{ who: 'I soldati di Erode (ricostruzione)', c: '#7a1f1f', from: 'jerusalem', legs: [{ r: 'hebN', rev: true, m: 'walk' }, { r: 'hebS', rev: true, m: 'walk' }] }] },
