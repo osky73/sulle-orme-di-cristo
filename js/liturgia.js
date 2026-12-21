@@ -13,7 +13,7 @@
       mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
     return U(y, mo - 1, da);
   }
-  function at(date, rite) {
+  function at0(date, rite) {
     const amb = rite === 'ambrosiano', y = date.getUTCFullYear(), m = date.getUTCMonth(), dd = date.getUTCDate(), wd = date.getUTCDay(), x = dn(date);
     const E = dn(easter(y)), adv = dn(amb ? sunOnOrAfter(U(y, 10, 12)) : sunOnOrAfter(U(y, 10, 27)));
     const R = (v, season, detail) => { v = Math.max(0, Math.min(36.99, v)); const ep = Math.floor(v); return { v, ep, f: v - ep, season, detail: detail || '' }; };
@@ -67,6 +67,50 @@
     if (x < ck) return R(lerp(x, E + 50, ck - 1, 17.0, 26.0), amb ? 'Tempo dopo Pentecoste' : 'Tempo ordinario', 'Il ministero: dalla Galilea a Gerusalemme');
     if (x === ck) return R(32.8, 'Cristo Re dell’universo', 'Il Re sulla croce');
     return R(lerp(x, ck + 1, adv - 1, 26.0, 27.0), amb ? 'Tempo dopo Pentecoste' : 'Tempo ordinario', 'Ultima settimana: Gerusalemme');
+  }
+  /* Perché in quel giorno il pallino sta lì: due righe di spiegazione, scelte in base al racconto che la liturgia proclama */
+  const WHY = [
+    [/Domenica dell’Incarnazione/, 'Si legge l’Annunciazione: a Nazareth l’angelo annuncia a Maria la nascita di Gesù.'],
+    [/Nazareth, Maria e Giuseppe/, 'Il Natale è vicino: Maria e Giuseppe sono ancora a Nazareth, in attesa.'],
+    [/l’Annunciazione$/, 'Si legge l’Annunciazione: a Nazareth l’angelo annuncia a Maria la nascita di Gesù.'],
+    [/la Visitazione/, 'Si legge la Visitazione: Maria va a piedi in Giudea, dalla cugina Elisabetta.'],
+    [/Maria da Elisabetta/, 'La liturgia resta con Maria presso Elisabetta, in Giudea, fino alla nascita di Giovanni Battista.'],
+    [/verso Betlemme/, 'Alla vigilia di Natale Maria e Giuseppe sono in viaggio verso Betlemme per il censimento.'],
+    [/L’attesa/, 'In Avvento si attende il Natale: il racconto riparte da Nazareth, prima dell’Annunciazione.'],
+    [/Natale del Signore/, 'A Natale si celebra la nascita di Gesù: il pallino è a Betlemme.'],
+    [/Santi Innocenti/, 'Si ricordano i bambini uccisi da Erode: il racconto è alla strage di Betlemme.'],
+    [/Santa Famiglia: la fuga/, 'Festa della Santa Famiglia: il Vangelo racconta la fuga in Egitto, lontano da Erode.'],
+    [/Santo Stefano/, 'Il giorno dopo Natale la liturgia resta a Betlemme, con i pastori alla mangiatoia.'],
+    [/Ottava di Natale/, 'Nell’ottava di Natale la Santa Famiglia è ancora a Betlemme, prima dell’arrivo dei Magi.'],
+    [/Maria Madre di Dio/, 'Si celebra Maria Madre di Dio: il racconto è a Betlemme, con il Bambino.'],
+    [/La Santa Famiglia a Betlemme/, 'Il tempo di Natale continua: la Santa Famiglia è ancora a Betlemme.'],
+    [/Epifania/, 'All’Epifania arrivano i Magi a Betlemme: adorano il Bambino e portano i doni.'],
+    [/Dopo l’Epifania/, 'Il racconto va avanti: la minaccia di Erode, la fuga in Egitto e il ritorno a Nazareth.'],
+    [/Il Battesimo al Giordano/, 'Nel Battesimo del Signore Gesù si fa battezzare da Giovanni nel Giordano.'],
+    [/Candelora/, 'Quaranta giorni dopo il Natale Gesù è presentato al Tempio di Gerusalemme.'],
+    [/ministero in Galilea/, 'Si legge l’inizio del ministero di Gesù: il pallino è in Galilea, intorno al lago.'],
+    [/il deserto/, 'La Quaresima comincia con i quaranta giorni di Gesù nel deserto.'],
+    [/Vangelo della domenica: (.*)$/, null],
+    [/ingresso a Gerusalemme/, 'Domenica delle Palme: Gesù entra a Gerusalemme, accolto dalla folla.'],
+    [/Gerusalemme: il Tempio/, 'Prima del Triduo si leggono gli ultimi insegnamenti di Gesù nel Tempio.'],
+    [/Giovedì Santo/, 'Giovedì Santo: l’Ultima Cena nel Cenacolo, poi la preghiera nel Getsemani.'],
+    [/Venerdì Santo/, 'Venerdì Santo: la Passione, dai processi al Calvario e alla croce.'],
+    [/Sabato Santo/, 'Sabato Santo: Gesù è nel sepolcro e la Chiesa attende la Risurrezione.'],
+    [/La Risurrezione/, 'A Pasqua si proclama la Risurrezione: il sepolcro è vuoto.'],
+    [/Emmaus/, 'Nell’ottava di Pasqua si leggono le apparizioni del Risorto, come quella di Emmaus.'],
+    [/Galilea e a Gerusalemme/, 'Nel tempo pasquale il Risorto appare ai discepoli, in Galilea e a Gerusalemme.'],
+    [/Ascensione/, 'All’Ascensione Gesù sale al cielo davanti ai discepoli.'],
+    [/In attesa dello Spirito/, 'I discepoli attendono lo Spirito Santo nel Cenacolo, a Gerusalemme.'],
+    [/Cenacolo: la Chiesa nasce/, 'A Pentecoste lo Spirito scende sui discepoli nel Cenacolo: nasce la Chiesa.'],
+    [/dalla Galilea a Gerusalemme/, 'Nel resto dell’anno si legge il cammino di Gesù dalla Galilea a Gerusalemme.'],
+    [/Il Re sulla croce/, 'A Cristo Re si legge il Vangelo della croce: il Re è sul Calvario.'],
+    [/Ultima settimana/, 'A fine anno si leggono gli ultimi discorsi di Gesù a Gerusalemme.']
+  ];
+  function at(date, rite) {
+    const r = at0(date, rite);
+    for (const [re, txt] of WHY) { const m = re.exec(r.detail); if (m) { r.why = txt || ('Il pallino resta dove porta il Vangelo della domenica: ' + m[1] + '.'); break; } }
+    if (!r.why) r.why = '';
+    return r;
   }
   window.LITURGIA = { at, easter };
 })();

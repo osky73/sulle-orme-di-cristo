@@ -725,7 +725,7 @@ CHAPTERS.forEach((c, k) => {
 let curCh = 0;
 /* Copertina di capitolo: quadro ingrandito + titolo; si chiude da sola con un filetto che si ferma al rollover */
 const cover = document.createElement('div'); cover.id = 'cover'; cover.hidden = true; stageEl.appendChild(cover);
-let coverTok = 0, coverAfter = null, coverFade = null;
+let coverTok = 0, coverAfter = null, coverFade = null, lastCoverCh = null;   // lastCoverCh: ultimo blocco di cui si è vista la copertina
 function cancelCover() { coverTok++; coverAfter = null; clearTimeout(coverFade); cover.hidden = true; cover.classList.remove('out'); }
 function closeCover() {
   if (cover.hidden || cover.classList.contains('out')) return;
@@ -735,7 +735,7 @@ function closeCover() {
 }
 cover.addEventListener('click', closeCover);
 async function showCover(k, before, after) {
-  cancelCover(); const tok = coverTok, c = CHAPTERS[k];
+  cancelCover(); lastCoverCh = k; const tok = coverTok, c = CHAPTERS[k];
   let arts = []; try { arts = await artFor(c.a); if (!arts.length) arts = await photosFor(c.a); } catch (_) {}
   if (tok !== coverTok) return;
   const a = arts[0];
@@ -910,7 +910,7 @@ function initJourney() {
 function initLiturgy() {
   const box = $('#lit'); if (!box || typeof LITURGIA === 'undefined') return null;
   let rite = 'romano'; try { rite = localStorage.getItem('gesu-rite') === 'ambrosiano' ? 'ambrosiano' : 'romano'; } catch (_) {}
-  const nowEl = $('#litNow');
+  const nowEl = $('#litNow'), whyEl = $('#litWhy');
   const todayUTC = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); };
   const advent = (Y, r) => { const d = new Date(Date.UTC(Y, 10, r === 'ambrosiano' ? 12 : 27)); while (d.getUTCDay() !== 0) d.setUTCDate(d.getUTCDate() + 1); return d; };
   const fmtD = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -921,16 +921,17 @@ function initLiturgy() {
     const t = todayUTC(); let Y = t.getUTCFullYear(); if (t < advent(Y, rite)) Y--;
     const key = rite + Y; if (cache[key]) return cache[key];
     const rows = [], end = advent(Y + 1, rite);
-    for (const d = new Date(advent(Y, rite)); d < end; d.setUTCDate(d.getUTCDate() + 1)) { const date = new Date(d), r = LITURGIA.at(date, rite); rows.push({ date, v: r.v, season: r.season }); }
+    for (const d = new Date(advent(Y, rite)); d < end; d.setUTCDate(d.getUTCDate() + 1)) { const date = new Date(d), r = LITURGIA.at(date, rite); rows.push({ date, v: r.v, season: r.season, why: r.why }); }
     return (cache[key] = rows);
   }
   const todayEp = () => LITURGIA.at(todayUTC(), rite).ep;
   function sync() {
     if (state.ep != null) box.style.setProperty('--lc', css('--ph-' + EPISODES[state.ep].ph));   // lo sfondo prende il colore della fase
-    if (state.ep == null || state.ep === todayEp()) { nowEl.textContent = 'oggi · ' + fmtD.format(todayUTC()); return; }
+    if (state.ep == null || state.ep === todayEp()) { nowEl.textContent = 'oggi · ' + fmtD.format(todayUTC()); if (whyEl) whyEl.textContent = state.ep == null ? '' : LITURGIA.at(todayUTC(), rite).why; return; }
     const t = todayUTC(), v = state.ep + state.f; let best = null, bd = 1e9;
     for (const r of table()) { const d = Math.abs(r.v - v) + Math.abs(r.date - t) / 864e5 * 1e-6; if (d < bd) { bd = d; best = r; } }
     nowEl.textContent = best ? (best.date.getUTCFullYear() === t.getUTCFullYear() ? fmtD : fmtY).format(best.date) + ' · ' + best.season : 'oggi';
+    if (whyEl) whyEl.textContent = best ? best.why : '';
   }
   function moveToday() { const r = LITURGIA.at(todayUTC(), rite); stopPlay(); select(r.ep, { noScroll: true, f: r.f }); }
   box.querySelectorAll('input[name=rite]').forEach(r => {
@@ -1174,10 +1175,8 @@ function startPlay() {
   else if (state.f >= 1) select(state.ep >= CHAPTERS[curCh].b ? CHAPTERS[curCh < CHAPTERS.length - 1 ? curCh + 1 : curCh].a : state.ep + 1, { noScroll: true });  // a fine capitolo il play passa al successivo (dopo l'ultimo ricomincia da capo)
   jPlay.textContent = '❚❚'; jPlay.classList.add('playing'); jPlay.setAttribute('aria-label', 'Ferma il percorso');
   const k = chapOf[state.ep];
-  const resumed = pausedAt && pausedAt.ep === state.ep && Math.abs(pausedAt.f - state.f) < 0.001;   // ripresa dopo una pausa: niente copertina
-  const seenAtLoad = loadCoverEp === state.ep; loadCoverEp = null;      // la copertina si è già vista all'apertura: non si ripete subito
-  const first = firstPlay && !seenAtLoad; firstPlay = false;      // primo play dopo l'apertura del sito: copertina del blocco in cui si trova lo slider (secondo la data liturgica)
-  if (!resumed && !seenAtLoad && (first || state.ep === CHAPTERS[k].a)) {    // oppure il play parte dalla prima tappa di un blocco: prima la copertina, poi il percorso
+  loadCoverEp = null; firstPlay = false;
+  if (k !== lastCoverCh) {    // la copertina compare solo quando si carica un blocco nuovo (diverso da quello già visto), non a ogni play
     showCover(k, null, () => { if (playing) whenCamIdle(() => { if (!playing || raf) return; lastTs = performance.now(); raf = requestAnimationFrame(frame); }); });
     return;
   }
@@ -1223,7 +1222,7 @@ async function start() {
   // all'apertura si parte sempre dalla posizione liturgica di oggi (un vecchio #epN nell'indirizzo non conta)
   try { if (location.hash && !/^#back\d+$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
   const back = !!(map && /^#back\d+$/.test(location.hash));   // si torna da una pagina di tappa
-  if (back) restoreBack();
+  if (back) { restoreBack(); if (state.ep != null) lastCoverCh = chapOf[state.ep]; }
   else if (lit && map) lit.go(true);                  // al caricamento: dov'è Gesù in questo momento dell'anno liturgico
   else if (map) fitBox([27.2, 30.0, 33.6, 36.4], 0.1);
   try { if (back) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
