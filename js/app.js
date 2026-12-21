@@ -171,12 +171,15 @@ function fitBox(b, minSpan, opts) {
   const cw = [(p0[0] + p1[0]) / 2 * 2 ** z - (pad.left - pad.right) / 2, (p0[1] + p1[1]) / 2 * 2 ** z - (pad.top - pad.bottom) / 2];
   followOn = false;
   if (opts && opts.follow) {
+    const zs = fracOK() ? SHORT_Z : Math.floor(SHORT_Z), zex = Math.min(zx, zy);
     if (z < FOLLOW_Z) {   // spostamento ampio: zoom 11,5 e la mappa segue il pallino
       followOn = true; const zf = fracOK() ? FOLLOW_Z : Math.ceil(FOLLOW_Z);
       glide({ lat: opts.follow[0], lng: opts.follow[1] }, zf); return;
     }
+    if (zex < zs) {   // spostamento medio: a zoom ravvicinato il tratto non entra nello schermo, quindi la mappa segue il pallino
+      followOn = true; glide({ lat: opts.follow[0], lng: opts.follow[1] }, zs); return;
+    }
     {   // spostamento breve: zoom 13,5 (13 se la mappa non ammette mezzi livelli) sul tratto, la mappa resta ferma
-      const zs = fracOK() ? SHORT_Z : Math.floor(SHORT_Z);
       const cs = [(p0[0] + p1[0]) / 2 * 2 ** zs - (pad.left - pad.right) / 2, (p0[1] + p1[1]) / 2 * 2 ** zs - (pad.top - pad.bottom) / 2];
       glide(latLngOf(cs, zs), zs); return;
     }
