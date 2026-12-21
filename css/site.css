@@ -637,3 +637,7 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 
 .zfac{position:absolute;left:10px;bottom:112px;z-index:5;background:rgba(255,250,240,.92);color:#4a3426;font:600 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none}
 @media(min-width:861px){.zfac{bottom:14px;left:auto;right:64px}}
+
+.lit-why{margin:8px 0 0;padding:5px 8px;font-size:11.5px;line-height:1.35;color:#f6efe0;background:rgba(246,239,224,.14);border-radius:6px}
+.lit-why:empty{display:none}
+.lit-top{margin-bottom:8px}
