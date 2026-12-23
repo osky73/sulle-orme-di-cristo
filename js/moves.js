@@ -25,8 +25,8 @@ const MOVES = {
   12: { actors: [{ who: 'Gesù, Maria e Giuseppe', c: '#2f6fa3', legs: [{ r: 'return', m: 'donkey' }] }] },
   13: { actors: [{ who: 'Gesù', from: 'nazareth', legs: [] }] },
   14: { actors: [
-        { who: 'Gesù (a 12 anni)', legs: [{ r: 'twelve', m: 'walk' }] },
-        { who: 'Maria e Giuseppe', c: '#2f6fa3', legs: [{ r: 'twelve', m: 'walk' }, { r: 'j2bee', m: 'walk', hyp: true }, { r: 'j2bee', rev: true, m: 'walk', hyp: true }] }] },
+        { who: 'Gesù (a 12 anni)', into: 1, legs: [{ r: 'twelve', m: 'walk' }] },   // into: finché sale a Gerusalemme viaggia con la famiglia (un solo pallino)
+        { who: 'Maria e Giuseppe', joint: 'Maria, Gesù e Giuseppe', c: '#2f6fa3', legs: [{ r: 'twelve', m: 'walk' }, { r: 'j2bee', m: 'walk', hyp: true }, { r: 'j2bee', rev: true, m: 'walk', hyp: true }] }] },
   15: { actors: [{ who: 'Gesù', legs: [{ r: 'bapt', m: 'walk' }] }] },
   16: { actors: [{ who: 'Gesù', legs: [{ r: 'tempt', m: 'walk' }] }] },
   17: { actors: [{ who: 'Gesù', legs: [{ r: 'tocana', m: 'walk' }] }] },

@@ -206,7 +206,14 @@ function camNow(ll, z) {
 let camBusy = false, camTok = 0;
 function camStop() { camTok++; camBusy = false; if (camAnim) { cancelAnimationFrame(camAnim); camAnim = null; } }
 function whenCamIdle(fn) { if (!camAnim && !camBusy) fn(); else camDone.push(fn); }
-function flushCam() { const f = camDone; camDone = []; f.forEach(fn => fn()); }
+function flushCam() {
+  // finito il volo della mappa, se la mappa segue il pallino lo si ricentra subito: mentre volava (o se muovi lo slider) il pallino può essere andato avanti
+  if (followOn && map && state.ep != null) {
+    const T = trip(state.ep), a0 = T.actors[0];
+    if (T.T > 0 && a0 && a0.hours > 0) { const p = posAt(a0, state.f * T.T); camNow({ lat: p.ll[0], lng: p.ll[1] }, map.getZoom()); }
+  }
+  const f = camDone; camDone = []; f.forEach(fn => fn());
+}
 /* sposta la mappa: parte piano, accelera, poi rallenta fino a fermarsi */
 function animateTo(c, z, dur, ease) {
   camStop(); ease = ease || easeInOut;
@@ -439,7 +446,15 @@ function tipAtDot(i, hold) {
   const anchor = el || (id && stations[id].el.querySelector('.sh')); if (!anchor) return;
   showTip(i, anchor).then(() => { if (hold && !tip.hidden) { tip.classList.add('hold'); tipBar(3); } });
 }
-function hoverTip(id) { if (state.pop) return; const i = epForStation(id); if (i >= 0) showTip(i, stations[id].el.querySelector('.sh'), id); }
+// un luogo ha la sua schedina (il quadro) solo dopo che il percorso lo ha raggiunto: quelli delle tappe già percorse, e quelli della tappa in corso che il pallino ha superato
+function reached(id) {
+  if (state.ep == null || (STATIONS[id] && id.startsWith('j-'))) return true;
+  if (seenBefore[state.ep].has(id)) return true;
+  if (!EPISODES[state.ep].st.includes(id)) return false;
+  const T = trip(state.ep), h = reachOf(state.ep)[id];
+  return state.f >= 1 || !(T.T > 0) || h <= state.f * T.T + 0.01;
+}
+function hoverTip(id) { if (state.pop || !reached(id)) return; const i = epForStation(id); if (i >= 0) showTip(i, stations[id].el.querySelector('.sh'), id); }
 function pinTip(i) {
   clearTimeout(pinTimer);
   pinTimer = setTimeout(() => {
@@ -670,7 +685,7 @@ function trip(i) {
     });
     if (!pts.length) add(stLL(ep.st[0]), 'walk', 1);
     const apo = a.legs.length > 0 && a.legs.every(l => l.r && ROUTES[l.r] && ROUTES[l.r].kind === 'apo');
-    return { who: a.who, c: a.c || null, pts, cum, hrs, km: tot, hours: h, modes: [...modes], hyp, apo };
+    return { who: a.who, c: a.c || null, into: a.into != null ? a.into : null, joint: a.joint || null, pts, cum, hrs, km: tot, hours: h, modes: [...modes], hyp, apo };
   });
   const T = Math.max.apply(null, actors.map(a => a.hours));
   return tripCache[i] = { actors, T };
@@ -723,8 +738,9 @@ function tripSummary(i) {
 const CHAPTERS = [
   { t: 'Annunciazione e Natività', a: 0, b: 5 },
   { t: 'I Magi e la strage', a: 6, b: 9 },
-  { t: 'Fuga in Egitto e ritorno', a: 10, b: 12 },
-  { t: 'Il dodicenne e il Battesimo', a: 13, b: 16 },
+  { t: 'Fuga in Egitto e ritorno', a: 10, b: 11 },
+  { t: 'Gesù da bambino', a: 12, b: 13 },
+  { t: 'Il Battesimo e il primo segno', a: 14, b: 16 },
   { t: 'Il ministero in Galilea', a: 17, b: 20 },
   { t: 'Samaria, il Nord e l’ultimo viaggio', a: 21, b: 25 },
   { t: 'Ingresso, Cena e Getsemani', a: 26, b: 28 },
@@ -818,8 +834,11 @@ function updateDots() {
   if (state.ep == null || !dots.length) return;
   if (applyHidden()) refreshVis();
   const T = trip(state.ep).T, t = state.f * T;
+  const acts = trip(state.ep).actors;
   dots.forEach(d => {
-    const off = d.a.apo && !state.apo; d.el.style.display = off ? 'none' : '';
+    const merged = d.a.into != null && t < d.a.hours - 1e-6;      // Gesù sale a Gerusalemme con Maria e Giuseppe: finché sono insieme c'è un solo pallino
+    const off = (d.a.apo && !state.apo) || merged; d.el.style.display = off ? 'none' : '';
+    if (d.a.joint) { const w = t < acts[0].hours - 1e-6 ? d.a.joint : d.a.who; if (d.lab !== w) { d.lab = w; d.el.querySelector('span').textContent = w; } }
     const p = posAt(d.a, t); d.ov.setLL(p.ll[0], p.ll[1]);
     if (off || d.a.hours <= 0) { if (d.ki !== -2) { d.trail.setPath([]); d.live.setPath([]); d.ki = -2; } }
     else {
@@ -833,7 +852,7 @@ function updateDots() {
   if (a.hours <= 0) txt = '';
   else {
     const h = Math.min(t, a.hours), day = Math.floor(h / DAY_H) + 1, nDays = Math.ceil(a.hours / DAY_H);
-    txt = esc(a.who) + ' ' + a.modes.map(m => MODE_TXT[m]).join(' e ') + ' · ' + Math.round(p.k) + ' di ' + Math.round(a.km) + ' km · ' +
+    txt = esc(a.into != null && t < a.hours - 1e-6 && acts[a.into].joint ? acts[a.into].joint : a.who) + ' ' + a.modes.map(m => MODE_TXT[m]).join(' e ') + ' · ' + Math.round(p.k) + ' di ' + Math.round(a.km) + ' km · ' +
       (a.hours < DAY_H ? fmtDur(h) + ' di cammino' : 'giorno ' + day + ' di ' + nDays) + (a.hyp ? ' · in parte ricostruito' : '');
   }
   if (txt !== lastTrip) { jTrip.innerHTML = txt; lastTrip = txt; }

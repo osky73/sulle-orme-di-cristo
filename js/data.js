@@ -5,7 +5,7 @@
 const PHASES = {
   nat: 'Annuncio e Natività',
   esi: 'Magi, esilio e ritorno',
-  naz: 'Gli anni nascosti',
+  naz: 'Gesù da bambino',
   min: 'Il ministero',
   pas: 'La Passione',
   ris: 'Risurrezione e Ascensione'
