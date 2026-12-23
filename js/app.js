@@ -38,6 +38,9 @@ function spline(p) {
   return out;
 }
 
+// i tracciati ricavati dalle strade romane (exact: true) si disegnano punto per punto, senza ammorbidirli, per restare sulla strada
+const routeGeom = r => r.exact ? r.pts.map(a => ({ lat: a[0], lng: a[1] })) : spline(r.pts);
+
 /* ---------- Google Maps ---------- */
 function loadGoogle(key) {
   return new Promise((res, rej) => {
@@ -96,7 +99,7 @@ function buildMap() {
   });
   for (const id in ROUTES) {
     const r = ROUTES[id];
-    const line = new google.maps.Polyline({ path: spline(r.pts), clickable: false, geodesic: false, map });
+    const line = new google.maps.Polyline({ path: routeGeom(r), clickable: false, geodesic: false, map });
     routes[id] = { r, line };
   }
   map.addListener('zoom_changed', refreshVis);
@@ -156,7 +159,10 @@ function applySelection() {
   }
 }
 let followOn = false;
-const FOLLOW_Z = 11.5, SHORT_Z = 13.5;   // negli spostamenti ampi la mappa non si allontana oltre questo zoom: poi segue il pallino
+let viewZ = 10;   // zoom effettivamente usato dall'inquadratura corrente (regola la velocità del percorso)
+let firstFit = true;   // la prima inquadratura dopo il caricamento è immediata: niente volo dalla vista sull'intero Medio Oriente
+const camGo = (c, z) => { if (firstFit) { firstFit = false; camNow(c, z); } else glide(c, z); };
+const FOLLOW_Z = 10, SHORT_Z = 13.5;   // negli spostamenti ampi la mappa non si allontana oltre questo zoom: poi segue il pallino
 function fitBox(b, minSpan, opts) {
   if (!map) return;
   let [a0, o0, a1, o1] = b; const cy = (a0 + a1) / 2, cx = (o0 + o1) / 2;
@@ -173,18 +179,18 @@ function fitBox(b, minSpan, opts) {
   if (opts && opts.follow) {
     const zs = fracOK() ? SHORT_Z : Math.floor(SHORT_Z), zex = Math.min(zx, zy);
     if (z < FOLLOW_Z) {   // spostamento ampio: zoom 11,5 e la mappa segue il pallino
-      followOn = true; const zf = fracOK() ? FOLLOW_Z : Math.ceil(FOLLOW_Z);
-      glide({ lat: opts.follow[0], lng: opts.follow[1] }, zf); return;
+      followOn = true; const zf = fracOK() ? FOLLOW_Z : Math.ceil(FOLLOW_Z); viewZ = zf;
+      camGo({ lat: opts.follow[0], lng: opts.follow[1] }, zf); return;
     }
-    if (zex < zs) {   // spostamento medio: a zoom ravvicinato il tratto non entra nello schermo, quindi la mappa segue il pallino
-      followOn = true; glide({ lat: opts.follow[0], lng: opts.follow[1] }, zs); return;
+    if (zex < zs) {   // spostamento medio: il tratto non entra a zoom ravvicinato; si mostra tutto il tratto (zoom 10-13), la mappa resta ferma
+      viewZ = z; camGo(latLngOf(cw, z), z); return;
     }
     {   // spostamento breve: zoom 13,5 (13 se la mappa non ammette mezzi livelli) sul tratto, la mappa resta ferma
       const cs = [(p0[0] + p1[0]) / 2 * 2 ** zs - (pad.left - pad.right) / 2, (p0[1] + p1[1]) / 2 * 2 ** zs - (pad.top - pad.bottom) / 2];
-      glide(latLngOf(cs, zs), zs); return;
+      viewZ = zs; camGo(latLngOf(cs, zs), zs); return;
     }
   }
-  glide(latLngOf(cw, z), z);
+  viewZ = z; camGo(latLngOf(cw, z), z);
 }
 /* ---------- camera morbida ---------- */
 const worldPx = (lat, lng, z) => { const s = Math.sin(lat * RAD), k = 256 * 2 ** z; return [(lng + 180) / 360 * k, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * k]; };
@@ -335,7 +341,13 @@ function epForStation(id) {
   const score = i => Math.abs(i - cur2) + (i < cur2 ? 0.5 : 0) + (chapOf[i] === ch ? 0 : 1000);
   return all.reduce((b, i) => score(i) < score(b) ? i : b, all[0]);
 }
-function selectByStation(id) { const i = epForStation(id); if (i >= 0) select(i, { open: true, st: id }); }
+// un clic sul luogo mostra il quadro (la schedina); è il clic sul quadro a portare alla pagina interna
+function selectByStation(id) {
+  const i = epForStation(id); if (i < 0) return;
+  select(i, { st: id, noScroll: true });
+  clearTimeout(pinTimer);
+  pinTimer = setTimeout(() => { if (state.ep === i && stations[id]) showTip(i, stations[id].el.querySelector('.sh'), id); }, 600);   // dopo che la mappa si è fermata sul luogo
+}
 
 /* ---------- quadri (Wikimedia Commons) ---------- */
 const artCache = {};
@@ -651,7 +663,7 @@ function trip(i) {
     a.legs.forEach(l => {
       modes.add(l.m); if (l.hyp) hyp = true;
       if (l.r) {
-        let path = spline(ROUTES[l.r].pts).map(q => [q.lat, q.lng]); if (l.rev) path.reverse();
+        let path = routeGeom(ROUTES[l.r]).map(q => [q.lat, q.lng]); if (l.rev) path.reverse();
         if (pts.length && kmBetween(pts[pts.length - 1], path[0]) > 0.3) add(path[0], l.m, 1.25);
         path.forEach(q => add(q, l.m, 1));
       } else add(stLL(l.to), l.m, 1.25);
@@ -1144,9 +1156,15 @@ function syncJourney() {
   jPhases.querySelectorAll('span').forEach(el => el.classList.toggle('on', +el.dataset.i === i));
   setupDots(i); updateDots();
 }
-/* Animazione: 3 secondi = 1 giorno di cammino (8 ore, ≈ 30 km a piedi); i tratti brevi sono rallentati per vederli. SLOW = 3 → un terzo della velocità originale */
-const SLOW = 3;
-function epSeconds(i) { const T = trip(i).T; return SLOW * Math.max(T > 0 ? 5 : 3, T / DAY_H) / SPEEDS[speedIdx]; }
+/* Velocità: il pallino scorre sullo schermo sempre alla stessa velocità apparente, quindi la velocità in km/s è inversamente proporzionale al fattore di zoom (2^zoom):
+   a zoom 10 un giorno di cammino (≈ 30 km) dura DAY_S secondi e ogni livello di zoom in più raddoppia la durata (a zoom 13,5, come ai pastori, i tratti brevi restano lenti e leggibili) */
+const DAY_S = 12, REF_Z = 10;
+function epSeconds(i) {
+  const T = trip(i).T;
+  if (!(T > 0)) return 8 / SPEEDS[speedIdx];
+  const sec = DAY_S * (T / DAY_H) * Math.pow(2, Math.min(14, Math.max(REF_Z, viewZ)) - REF_Z);
+  return Math.max(4, sec) / SPEEDS[speedIdx];
+}
 function frame(ts) {
   const dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
   const f = state.f + dt / epSeconds(state.ep);
@@ -1176,6 +1194,7 @@ function startPlay() {
   holding = false; playing = true;
   if (state.ep == null || chapOf[state.ep] !== curCh) select(CHAPTERS[curCh].a, { noScroll: true });
   else if (state.f >= 1) select(state.ep >= CHAPTERS[curCh].b ? CHAPTERS[curCh < CHAPTERS.length - 1 ? curCh + 1 : curCh].a : state.ep + 1, { noScroll: true });  // a fine capitolo il play passa al successivo (dopo l'ultimo ricomincia da capo)
+  fly(EPISODES[state.ep]);   // a ogni play si reimposta l'inquadratura: se il tratto è lungo la mappa torna a seguire il pallino
   jPlay.textContent = '❚❚'; jPlay.classList.add('playing'); jPlay.setAttribute('aria-label', 'Ferma il percorso');
   const k = chapOf[state.ep];
   loadCoverEp = null; firstPlay = false;
