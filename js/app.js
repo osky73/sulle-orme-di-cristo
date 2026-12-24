@@ -613,7 +613,7 @@ function renderControls() {
 }
 
 
-/* ---------- livelli storici: strade romane (Itiner-e), mappa di Kent 1912, mondo antico (DARE) ---------- */
+/* ---------- livelli storici: strade romane (Itiner-e), mondo antico (DARE) ---------- */
 function initLayers() {
   let roads = null;
   const on = id => $('#' + id).checked;
@@ -624,17 +624,6 @@ function initLayers() {
       return { main: !!r[0], l: new G.Polyline({ path: p, clickable: false, zIndex: 2, strokeColor: r[0] ? '#a3402f' : '#b8693a', strokeOpacity: r[0] ? 0.8 : 0.6, strokeWeight: r[0] ? 2.4 : 1.4 }) }; });
       map.addListener('zoom_changed', roadsZoom); }
     roadsZoom();
-  };
-  let kr = null, kp = null, kiw = null;
-  const kinfo = (pos, n, extra) => { if (!kiw) kiw = new G.InfoWindow(); kiw.setContent('<b>' + n + '</b><br><small>' + (extra || '') + 'Fonte: ' + window.KENT.src + '</small>'); kiw.setPosition(pos); kiw.open({ map }); };
-  const KCOL = ['#9fb7b0', '#d69d77', '#dca794', '#808e74', '#e3d5a8'];
-  $('#lyKentR').onchange = () => {
-    if (!kr) {
-      kr = window.KENT.regions.map(r => { const water = r[0] === 0, p = new G.Polygon({ paths: r[2].map(c => ({ lat: c[1], lng: c[0] })), strokeOpacity: 0, strokeWeight: 0, fillColor: KCOL[r[0]], fillOpacity: water ? 0.55 : 0.4, zIndex: 1 });
-        p.addListener('click', e => kinfo(e.latLng, r[1])); return p; });
-      kr = kr.concat(window.KENT.labels.map(l => new G.Marker({ position: { lat: l[1], lng: l[2] }, clickable: false, icon: { path: G.SymbolPath.CIRCLE, scale: 0 }, label: { text: l[0].toUpperCase(), color: '#5b2230', fontSize: '11px', fontWeight: '700' }, zIndex: 2 })));
-    }
-    kr.forEach(o => o.setMap(on('lyKentR') ? map : null));
   };
   let pl = null;
   const plZoom = () => { if (!pl) return; const z = map.getZoom(), vis = on('lyDare');
@@ -648,7 +637,7 @@ function initLayers() {
     plZoom();
   };
   ['lyRoads', 'lyDare'].forEach(id => $('#' + id).onchange());
-  let saved = null; const LY = ['lyRoads', 'lyKentR', 'lyDare'];
+  let saved = null; const LY = ['lyRoads', 'lyDare'];
   window.__ancientLayers = show => {   // "Attuale" spegne i livelli antichi, "Tempo di Gesù" li ripristina
     if (!show) { saved = {}; LY.forEach(id => { saved[id] = $('#' + id).checked; $('#' + id).checked = false; $('#' + id).onchange(); }); }
     else if (saved) { LY.forEach(id => { $('#' + id).checked = saved[id]; $('#' + id).onchange(); }); saved = null; }
