@@ -1107,16 +1107,26 @@ function initLayout() {
   // all'apertura il riquadro entra morbidamente da fuori schermo, da sinistra
   jb.classList.add('jenter'); jb.addEventListener('animationend', e => { if (e.animationName === 'jenter') jb.classList.remove('jenter'); });
   setTimeout(() => jb.classList.remove('jenter'), 2500);
-  let pos = null, off = null, moving = false, cw = null;
+  let pos = null, off = null, moving = false, cw = null, scY0 = 0; const app0 = app;
   const rz = document.createElement('div'); rz.className = 'jresize'; rz.title = 'Trascina per allargare o stringere · doppio clic per ripristinare'; jb.appendChild(rz);
   function place(sl) {
     const vw = innerWidth, vh = innerHeight;
+    if (!pos && mobile() && $('.masthead h1')) {  // mobile: agganciato sotto al titolo "Sulle orme di Cristo" (resta lì, scorre con la pagina)
+      const mh = $('.masthead'), h1 = $('.masthead h1'), lit = $('#lit');
+      jb.style.position = 'absolute'; jb.style.visibility = ''; jb.style.right = 'auto';
+      jb.style.width = Math.max(240, vw - 24) + 'px'; jb.style.left = '12px'; jb.style.bottom = 'auto';
+      mh.style.removeProperty('--jgap');
+      const hr = h1.getBoundingClientRect();
+      jb.style.top = Math.round(pageYOffset + hr.bottom + 4) + 'px'; return;
+    }
     if (!pos) {                                   // agganciato alla mappa
+      jb.style.position = '';
       const sr0 = stageEl.getBoundingClientRect(), sr = typeof sl === 'number' ? { left: sl, width: sr0.right - sl, right: sr0.right, top: sr0.top, bottom: sr0.bottom } : sr0, mob = mobile(), pad = mob ? -4 : 12, mg = mob ? 14 : 12;
       jb.style.visibility = (sr.bottom < jb.offsetHeight + 40 || sr.top > vh - 80) ? 'hidden' : '';
       jb.style.width = Math.max(240, cw ? Math.min(cw, sr.width - 2 * mg) : sr.width - 2 * mg) + 'px'; jb.style.left = (sr.left + mg) + 'px'; jb.style.top = 'auto';
       jb.style.bottom = Math.max(mob ? -8 : 4, vh - sr.bottom + pad) + 'px'; return;
     }
+    jb.style.position = 'fixed';
     jb.style.width = Math.min(pos.w, vw - 8) + 'px';
     pos.l = Math.max(4, Math.min(vw - jb.offsetWidth - 4, pos.l)); pos.t = Math.max(4, Math.min(vh - jb.offsetHeight - 4, pos.t));
     jb.style.left = pos.l + 'px'; jb.style.top = pos.t + 'px'; jb.style.bottom = 'auto';
@@ -1135,7 +1145,7 @@ function initLayout() {
     if (e.pointerType === 'touch') return;   // il tocco è gestito sotto con gli eventi touch (più affidabile su telefono)
     if (e.button || (e.target.closest && e.target.closest('button,input,a,#jPhases span'))) return;
     const r = jb.getBoundingClientRect();
-    pos = { l: r.left, t: r.top, w: r.width }; off = { x: e.clientX - r.left, y: e.clientY - r.top }; moving = true;
+    pos = { l: r.left, t: r.top, w: r.width }; scY0 = pageYOffset; off = { x: e.clientX - r.left, y: e.clientY - r.top }; moving = true;
     jb.classList.add('moving'); try { jb.setPointerCapture(e.pointerId); } catch (_) {} place(); e.preventDefault();
   });
   jb.addEventListener('pointermove', e => { if (!moving) return; pos.l = e.clientX - off.x; pos.t = e.clientY - off.y; place(); });
@@ -1148,7 +1158,7 @@ function initLayout() {
     if (tId != null || e.touches.length !== 1) return;
     if (e.target.closest && e.target.closest('button,input,a,#jPhases span,.jresize')) return;
     const t = e.changedTouches[0], r = jb.getBoundingClientRect();
-    tId = t.identifier; pos = { l: r.left, t: r.top, w: r.width }; off = { x: t.clientX - r.left, y: t.clientY - r.top }; moving = true;
+    tId = t.identifier; pos = { l: r.left, t: r.top, w: r.width }; scY0 = pageYOffset; off = { x: t.clientX - r.left, y: t.clientY - r.top }; moving = true;
     jb.classList.add('moving'); place();
   }, { passive: true });
   jb.addEventListener('touchmove', e => {
@@ -1159,7 +1169,8 @@ function initLayout() {
   jb.addEventListener('touchend', tEnd); jb.addEventListener('touchcancel', tEnd);
   jb.addEventListener('dblclick', e => { if (e.target.closest && e.target.closest('button,input,a,#jPhases span')) return; pos = null; place(); });   // torna agganciato alla mappa
   window.addEventListener('resize', () => { place(); label(); mxLabel(); if (map) map.setOptions({ gestureHandling: mobile() ? 'cooperative' : 'greedy', cameraControl: false, zoomControl: false }); });
-  window.addEventListener('scroll', () => { if (!pos) place(); }, { passive: true });
+  window.addEventListener('scroll', () => { if (pos && mobile() && !moving && Math.abs(pageYOffset - scY0) > 6) pos = null;   // spostato e poi scorsa la pagina: si riaggancia sotto al titolo
+    if (!pos) place(); }, { passive: true });
   if (window.ResizeObserver) { new ResizeObserver(place).observe(stageEl); new ResizeObserver(place).observe(jb); }
   place();
 }
