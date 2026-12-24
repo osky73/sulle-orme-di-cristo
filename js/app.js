@@ -1004,8 +1004,26 @@ function initLayout() {
   label();
   let slideT = null;
   // cambia il layout lasciando ferma la mappa: ricalcola la dimensione e rimette il centro dove stava sullo schermo
-  const keepMap = change => {
-    const r0 = stageEl.getBoundingClientRect(); change(); const r1 = stageEl.getBoundingClientRect();
+  const keepMap = (change, cover) => {
+    const r0 = stageEl.getBoundingClientRect(), g0 = gmapEl.getBoundingClientRect();
+    // all'apertura della spalla: una copia ferma della mappa (già caricata) resta sopra mentre la mappa si ridimensiona e ricarica i tasselli, così non si vede nessun lampo
+    let cv = null, cvIn = null;
+    // tassello di riferimento: dopo il ridimensionamento la mappa deve mostrare lo stesso punto nello stesso posto dello schermo
+    let ref = null;
+    try { const cx = g0.left + g0.width / 2, cy = g0.top + g0.height / 2, imgs = [...gmapEl.querySelectorAll('img')].filter(i => i.src && i.naturalWidth && i.getBoundingClientRect().width > 20);
+      const t = imgs.find(i => { const b = i.getBoundingClientRect(); return b.left <= cx && b.right >= cx && b.top <= cy && b.bottom >= cy; }) || imgs[0];
+      if (t) { const b = t.getBoundingClientRect(); ref = { src: t.src, l: b.left, t: b.top }; } } catch (_) {}
+    if (cover) { try { cvIn = gmapEl.cloneNode(true); cvIn.removeAttribute('id'); } catch (_) { cvIn = null; } }
+    change(); const r1 = stageEl.getBoundingClientRect();
+    if (cvIn) {
+      cv = document.createElement('div'); cv.setAttribute('aria-hidden', 'true');
+      cv.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none;background:transparent';
+      cvIn.style.cssText = 'position:absolute;margin:0;left:' + (g0.left - r1.left) + 'px;top:' + (g0.top - r1.top) + 'px;width:' + g0.width + 'px;height:' + g0.height + 'px';
+      cv.appendChild(cvIn); gmapEl.after(cv);
+      let gone = false; const rm = () => { if (gone) return; gone = true; cv.remove(); };
+      setTimeout(rm, 1400);
+      try { google.maps.event.addListenerOnce(map, 'idle', () => setTimeout(rm, 450)); } catch (_) {}
+    }
     const sh = (r1.left + r1.width / 2) - (r0.left + r0.width / 2);
     if (!map) return;
     const c = map.getCenter(), z = map.getZoom();
@@ -1013,6 +1031,22 @@ function initLayout() {
     const pr = map.getProjection();
     if (c && pr && sh) { const pt = pr.fromLatLngToPoint(c), sc = Math.pow(2, z); map.setCenter(pr.fromPointToLatLng(new google.maps.Point(pt.x + sh / sc, pt.y))); }
     else if (c) map.setCenter(c);
+    // correzione misurata: se il tassello di riferimento non è tornato dov'era, si sposta il centro della differenza (qualche fotogramma, finché coincide)
+    if (ref) {
+      let n = 0, ok = 0;
+      const fix = () => {
+        const t = [...gmapEl.querySelectorAll('img')].find(i => i.src === ref.src);
+        if (t && map.getProjection()) {
+          const b = t.getBoundingClientRect(), dx = b.left - ref.l, dy = b.top - ref.t;
+          if (Math.abs(dx) > 0.6 || Math.abs(dy) > 0.6) {
+            ok = 0; const pr2 = map.getProjection(), sc2 = Math.pow(2, map.getZoom()), pt2 = pr2.fromLatLngToPoint(map.getCenter());
+            map.setCenter(pr2.fromPointToLatLng(new google.maps.Point(pt2.x + dx / sc2, pt2.y + dy / sc2)));
+          } else ok++;
+        }
+        if (++n < 14 && ok < 3) requestAnimationFrame(fix);
+      };
+      requestAnimationFrame(fix);
+    }
   };
   // copia "fantasma" del box col logo: identica al box vero, senza elenco, non cliccabile
   const makeGhost = panelEl => {
@@ -1048,7 +1082,7 @@ function initLayout() {
       panelEl.classList.add('slide-in');
       place(panelEl.offsetWidth);        // il riquadro dello slider scorre a destra insieme alla spalla
       whenDone(panelEl, 'animationend', () => {
-        keepMap(() => app.classList.remove('sliding')); place(); panelEl.classList.remove('slide-in'); g.remove(); fin();
+        keepMap(() => app.classList.remove('sliding'), true); place(); panelEl.classList.remove('slide-in'); g.remove(); fin();
       }, 1800);
     }
   };
