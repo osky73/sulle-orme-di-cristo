@@ -641,3 +641,6 @@ body.dotdrag,body.dotdrag *{cursor:grabbing!important}
 .lit-why{margin:8px 0 0;padding:5px 8px;font-size:11.5px;line-height:1.35;color:#f6efe0;background:rgba(246,239,224,.14);border-radius:6px}
 .lit-why:empty{display:none}
 .lit-top{margin-bottom:8px}
+
+/* mobile: spazio sotto al titolo per il riquadro dello slider agganciato */
+@media (max-width:860px){.masthead h1{margin-bottom:var(--jgap,0)}}
