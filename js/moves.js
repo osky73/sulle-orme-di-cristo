@@ -12,9 +12,9 @@ const MOVES = {
   1:  { actors: [{ who: 'Maria', c: '#2f6fa3', from: 'nazareth', legs: [] }] },
   2:  { actors: [{ who: 'Maria', c: '#2f6fa3', legs: [{ r: 'visit', m: 'walk' }] }] },
   3:  { actors: [{ who: 'Maria e Giuseppe', c: '#2f6fa3', legs: [{ r: 'census', m: 'donkey' }] }] },
-  4:  { actors: [{ who: 'Maria e Giuseppe', c: '#2f6fa3', from: 'bethlehem', legs: [] }] },
+  4:  { actors: [{ who: 'Gesù, Maria e Giuseppe', c: '#2f6fa3', from: 'bethlehem', legs: [] }] },
   5:  { actors: [{ who: 'I pastori', c: '#5f8a2d', from: 'shepherds', legs: [{ to: 'bethlehem', m: 'walk', hyp: true }] }] },
-  6:  { actors: [{ who: 'Maria e Giuseppe', c: '#2f6fa3', legs: [{ r: 'present', m: 'donkey' }] }] },
+  6:  { actors: [{ who: 'Gesù, Maria e Giuseppe', c: '#2f6fa3', legs: [{ r: 'present', m: 'donkey' }] }] },
   7:  { actors: [
         { who: 'Melchiorre e Gaspare, da Persia e Babilonia', c: '#8e44ad', legs: [{ r: 'magi1', m: 'caravan' }] },
         { who: 'Baldassarre, dall’Arabia', c: '#b5651d', legs: [{ r: 'magi2', m: 'caravan' }] }] },
